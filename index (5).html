@@ -1,0 +1,2035 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>琴童 Technical 练习</title>
+<style>
+  :root{
+    --bg:#e8edf6; --card:#ffffff; --ink:#17233b; --muted:#5a6a85;
+    --line:#d5deee; --primary:#2743a6; --primary-ink:#ffffff;
+    --accent:#e79a2e; --accent-ink:#2a1c05;
+    --good:#178a52; --good-bg:#dcf3e6;
+    --bad:#cf3b3b; --bad-bg:#fbe3e3;
+    --chip:#eef2fa; --chip-ink:#2b3a58;
+    --navy:#1c2a5e; --navy-2:#26397c;
+    --shadow:0 6px 24px rgba(23,35,59,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1322; --card:#172136; --ink:#edf2fc; --muted:#a5b3cc;
+      --line:#2a3854; --primary:#5b7de0; --primary-ink:#0d1530;
+      --accent:#f0ab45; --accent-ink:#2a1c05;
+      --good:#3ecf8a; --good-bg:#123527;
+      --bad:#ff7a7a; --bad-bg:#3d1a1a;
+      --chip:#1e2a47; --chip-ink:#d7e2f7;
+      --navy:#141f47; --navy-2:#1d2c63;
+      --shadow:0 6px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:960px;margin:0 auto;padding:18px 16px 40px}
+  button,select{font:inherit;cursor:pointer;min-height:44px}
+  button{border:0;border-radius:14px;padding:10px 18px;font-weight:700;background:var(--chip);color:var(--ink)}
+  button:active{transform:translateY(1px)}
+  button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .intro{margin:2px 2px 16px;color:var(--muted);font-size:15px;line-height:1.6}
+  .intro strong{color:var(--ink)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .step-label{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;margin:0 0 12px}
+  .step-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-size:14px;flex:none}
+
+  /* Language bar: UI language + prompt-voice language, independent */
+  .langbar{
+    display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;
+    background:var(--card);border:2px solid var(--accent);border-radius:20px;
+    box-shadow:var(--shadow);padding:14px 18px;margin-bottom:16px;
+  }
+  .lang-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .lang-label{font-weight:800;font-size:14px;color:var(--muted);white-space:nowrap}
+  .lang-seg{display:flex;background:var(--chip);border-radius:999px;padding:4px;gap:4px}
+  .lang-seg button{
+    min-height:40px;border-radius:999px;padding:8px 20px;background:transparent;
+    color:var(--chip-ink);font-size:15px;
+  }
+  .lang-seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
+
+  .pills{display:flex;flex-wrap:wrap;gap:10px}
+  .pill{flex:1 1 96px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 6px;text-align:center;line-height:1.25}
+  .pill .big{display:block;font-size:20px;font-weight:800}
+  .pill .small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .pill[aria-pressed="true"]{border-color:var(--primary);background:var(--primary);color:var(--primary-ink)}
+  .pill[aria-pressed="true"] .small{color:var(--primary-ink);opacity:.85}
+  .seg{display:flex;gap:10px;flex-wrap:wrap}
+  .seg button{flex:1 1 160px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:12px}
+  #typeSeg button{flex:1 1 140px}
+  .seg button .en{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
+  .seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .seg button[aria-pressed="true"] .en{color:var(--accent-ink);opacity:.8}
+  .sub-label{font-weight:800;font-size:14px;color:var(--muted);margin:16px 0 8px}
+  .hidden{display:none!important}
+
+  /* Sequential practice checklist */
+  .seq-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .seq-head .step-label{margin:0}
+  .seq-count{font-weight:800;color:var(--muted);font-size:14px;white-space:nowrap}
+  .progress-bar{height:10px;border-radius:999px;background:var(--chip);overflow:hidden;margin:12px 0 14px}
+  .progress-bar i{display:block;height:100%;width:0%;background:var(--good);border-radius:999px;transition:width .3s ease}
+  .seq-list{display:flex;flex-wrap:wrap;gap:8px}
+  .seq-item{
+    display:inline-flex;align-items:center;gap:7px;min-height:44px;
+    border:2px solid var(--line);background:var(--card);border-radius:999px;
+    padding:8px 14px 8px 10px;font-size:15px;font-weight:700;color:var(--ink);
+  }
+  .seq-item .num{
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    width:22px;height:22px;border-radius:50%;background:var(--chip);color:var(--chip-ink);
+    font-size:12px;font-weight:800;
+  }
+  .seq-item.done{border-color:var(--good);background:var(--good-bg);color:var(--good)}
+  .seq-item.done .num{background:var(--good);color:#fff}
+  .seq-item.current{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .seq-item.current .num{background:rgba(255,255,255,.55);color:var(--accent-ink)}
+  .seq-legend{color:var(--muted);font-size:13px;line-height:1.6;margin:12px 0 0}
+  .completion{display:none;margin-top:16px;border-radius:16px;padding:18px;border:2px solid var(--accent);background:var(--chip)}
+  .completion.show{display:block}
+  .completion.all-done{border-color:var(--good);background:var(--good-bg)}
+  .completion p{margin:0;font-size:17px;font-weight:700;line-height:1.65}
+
+  /* Examiner prompt card, with faint staff lines */
+  .prompt{
+    position:relative;overflow:hidden;border-radius:22px;color:#f4f7ff;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 26px, rgba(255,255,255,.10) 26px 27px, transparent 27px 54px),
+      linear-gradient(135deg,var(--navy),var(--navy-2));
+    padding:26px 22px 22px;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .prompt .who{font-size:13px;letter-spacing:.14em;font-weight:700;color:#f5c877;margin:0 0 8px}
+  .prompt h1{
+    margin:0;font-family:Georgia,"Times New Roman","PingFang SC","Microsoft YaHei",serif;font-weight:700;
+    font-size:clamp(30px,6.4vw,46px);line-height:1.18;
+  }
+  .prompt .cn{margin:10px 0 0;font-size:16px;color:#c9d6f7}
+  .prompt .pattern-hint{margin:12px 0 0;font-size:14px;line-height:1.65;color:#f5c877;font-weight:600}
+  .prompt-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .btn-primary{background:var(--accent);color:var(--accent-ink);font-size:17px;padding:12px 24px;border-radius:16px}
+  .btn-ghost{background:rgba(255,255,255,.14);color:#f4f7ff;border:1px solid rgba(255,255,255,.35)}
+  .btn-ghost[aria-pressed="false"]{opacity:.55}
+  /* Demo tempo: exam tempo by default, slow (60%) while learning */
+  .tempo-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:16px}
+  .tempo-label{font-size:14px;color:#c9d6f7;font-weight:700}
+  .tempo-seg{display:flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+  .tempo-seg button{min-height:40px;border-radius:999px;padding:8px 16px;background:transparent;color:#f4f7ff;font-size:15px}
+  .tempo-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .tempo-readout{margin:0;font-size:16px;font-weight:800;color:#f5c877;line-height:1.5}
+  .pick-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .pick-row label{font-size:14px;color:#c9d6f7;font-weight:600}
+  .pick-row select{
+    flex:1 1 240px;min-width:0;max-width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.12);color:#f4f7ff;padding:10px 12px;font-weight:600;
+  }
+  .pick-row select option{color:#17233b}
+
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .stat{flex:1 1 130px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;text-align:center}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:13px;color:var(--muted);font-weight:600}
+
+  .dir-label{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.08em;margin:14px 0 8px}
+  .dir-label:first-of-type{margin-top:0}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    position:relative;min-width:44px;text-align:center;padding:9px 8px;border-radius:12px;
+    background:var(--chip);color:var(--chip-ink);font-weight:800;font-size:16px;
+    font-family:Georgia,"Times New Roman",serif;border:2px solid transparent;
+  }
+  .chip.done{background:var(--good-bg);color:var(--good);border-color:var(--good)}
+  .chip.current{border-color:var(--accent);box-shadow:0 0 0 3px rgba(231,154,46,.35)}
+  .chip.skipped{background:var(--bad-bg);color:var(--bad);border-color:var(--bad);text-decoration:line-through}
+  .chip.demo{background:var(--primary);color:var(--primary-ink)}
+  .chip.chord{font-size:13px;padding:10px 10px;letter-spacing:.01em}
+  .chip .miss{
+    position:absolute;top:-9px;right:-6px;background:var(--bad);color:#fff;
+    font-size:11px;font-family:inherit;font-weight:800;border-radius:999px;padding:1px 6px;line-height:1.5;
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .chip.current{animation:pulse 1.4s ease-in-out infinite}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 2px rgba(231,154,46,.25)}50%{box-shadow:0 0 0 6px rgba(231,154,46,.45)}}
+  }
+  .feedback{margin-top:16px;border-radius:14px;padding:13px 16px;font-size:16px;font-weight:700;line-height:1.55;background:var(--chip);color:var(--chip-ink)}
+  .feedback.good{background:var(--good-bg);color:var(--good)}
+  .feedback.bad{background:var(--bad-bg);color:var(--bad)}
+  .verdict{display:none;margin-top:16px;border-radius:16px;padding:18px;border:2px solid var(--good);background:var(--good-bg)}
+  .verdict.show{display:block}
+  .verdict h2{margin:0 0 8px;font-size:24px;color:var(--good)}
+  .verdict p,.verdict li{line-height:1.65}
+  .verdict ul{margin:8px 0;padding-left:22px}
+  .row-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .row-actions button{flex:1 1 140px}
+
+  .mic-grid{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap}
+  .heard{
+    flex:1 1 200px;border:2px dashed var(--line);border-radius:18px;text-align:center;
+    padding:16px 10px;display:flex;flex-direction:column;justify-content:center;
+  }
+  .heard .note{font-family:Georgia,"Times New Roman",serif;font-size:56px;font-weight:700;line-height:1.05;min-height:60px}
+  .heard .hz{color:var(--muted);font-size:13px;font-weight:600;min-height:18px}
+  .heard.hit{border-color:var(--good);background:var(--good-bg)}
+  .heard.misshit{border-color:var(--bad);background:var(--bad-bg)}
+  .mic-side{flex:2 1 280px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+  .btn-mic{background:var(--primary);color:var(--primary-ink);font-size:17px;padding:14px 20px;border-radius:16px;width:100%}
+  .btn-mic.on{background:var(--bad);color:#fff}
+  .meter{height:12px;border-radius:999px;background:var(--chip);overflow:hidden}
+  .meter i{display:block;height:100%;width:0%;background:var(--good);border-radius:999px;transition:width .08s linear}
+  .hint{color:var(--muted);font-size:14px;line-height:1.65;margin:0}
+  .mic-error{display:none;background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:12px 14px;font-weight:700;line-height:1.6;font-size:14px}
+  .mic-error.show{display:block}
+  .input-panel{display:flex;flex-direction:column;gap:10px}
+  .midi-status{border-radius:12px;padding:12px 14px;font-weight:700;line-height:1.6;font-size:14px;background:var(--chip);color:var(--chip-ink)}
+  .midi-status.good{background:var(--good-bg);color:var(--good)}
+  .midi-status.bad{background:var(--bad-bg);color:var(--bad)}
+  .device-list{display:flex;flex-wrap:wrap;gap:8px}
+  .device-list:empty{display:none}
+  .device-item{display:inline-flex;align-items:center;gap:7px;border:2px solid var(--good);background:var(--good-bg);color:var(--good);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+  .device-item .dot{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}
+
+  .kb-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .kb-head .step-label{margin:0}
+  .toggle{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:14px}
+  .toggle[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .keyboard{
+    position:relative;display:flex;margin-top:16px;border-radius:14px;overflow:hidden;
+    background:#14100c;padding:10px 8px 8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.4);
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  }
+  .wkey{
+    position:relative;flex:1 1 0;height:170px;margin:0 1px;padding:0;border-radius:0 0 7px 7px;
+    background:linear-gradient(to bottom,#fdfdfb,#ece9e0);color:#4a4234;min-height:0;
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .wkey .lab{font-size:11px;font-weight:700;padding-bottom:8px;pointer-events:none;font-family:Georgia,serif}
+  .wkey.tonic .lab{color:#b06f10}
+  .wkey.next::after,.bkey.next::after{
+    content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:34px;
+    width:13px;height:13px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px rgba(231,154,46,.4);pointer-events:none;
+  }
+  .bkey.next::after{bottom:16px}
+  .wkey.pressed{background:linear-gradient(to bottom,#ffe2ae,#f5c877)}
+  .bkey{
+    position:absolute;top:10px;height:104px;min-height:0;padding:0;border-radius:0 0 6px 6px;z-index:2;
+    background:linear-gradient(to bottom,#3a3a44,#101016);color:#cfd2dd;
+    transform:translateX(-50%);box-shadow:0 5px 7px rgba(0,0,0,.45);
+  }
+  .bkey.pressed{background:linear-gradient(to bottom,#8a5a16,#5e3d0c)}
+  .foot{color:var(--muted);font-size:13px;line-height:1.75;margin:4px 2px 0}
+  @media (max-width:560px){
+    main{padding:14px 12px 36px}
+    .card{padding:15px}
+    .langbar{padding:12px 14px;gap:10px 18px}
+    .lang-seg button{padding:8px 16px}
+    .wkey{height:138px}
+    .bkey{height:84px}
+    .heard .note{font-size:46px}
+    .pill{flex:1 1 28%}
+    .pill .big{font-size:18px;white-space:nowrap}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="langbar" aria-label="Language settings / 语言设置">
+    <div class="lang-group">
+      <span class="lang-label">🌐 界面语言 · UI</span>
+      <div class="lang-seg" id="uiLangSeg">
+        <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+    <div class="lang-group">
+      <span class="lang-label">🔊 报题语音 · Voice</span>
+      <div class="lang-seg" id="voiceLangSeg">
+        <button type="button" data-vlang="en" aria-pressed="true">English</button>
+        <button type="button" data-vlang="zh" aria-pressed="false">中文</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="intro" id="introText"></p>
+
+  <section class="card" aria-label="Level">
+    <p class="step-label"><span class="step-num">1</span><span data-i18n="stepLevel"></span></p>
+    <div class="pills" id="levelPills"></div>
+  </section>
+
+  <section class="card" aria-label="Exercise">
+    <p class="step-label"><span class="step-num">2</span><span data-i18n="stepExercise"></span></p>
+    <div class="seg" id="typeSeg"></div>
+    <p class="sub-label" data-i18n="modeLabel"></p>
+    <div class="seg" id="modeSeg">
+      <button type="button" data-mode="seq" aria-pressed="true"><span class="main"></span><span class="en sub"></span></button>
+      <button type="button" data-mode="random" aria-pressed="false"><span class="main"></span><span class="en sub"></span></button>
+    </div>
+  </section>
+
+  <section class="prompt" aria-label="Examiner prompt">
+    <p class="who" id="promptWho"></p>
+    <h1 id="promptMain">C major scale</h1>
+    <p class="cn" id="promptSub"></p>
+    <p class="pattern-hint" id="patternHint"></p>
+    <div class="prompt-actions">
+      <button type="button" class="btn-primary" id="primaryBtn"></button>
+      <button type="button" class="btn-ghost" id="speakBtn"></button>
+      <button type="button" class="btn-ghost" id="demoBtn"></button>
+      <button type="button" class="btn-ghost" id="voiceBtn" aria-pressed="true"></button>
+    </div>
+    <div class="tempo-row">
+      <span class="tempo-label" id="tempoLabel">示范速度 · Demo tempo</span>
+      <div class="tempo-seg" id="tempoSeg" role="group" aria-labelledby="tempoLabel">
+        <button type="button" data-speed="exam" aria-pressed="true">考试速度 Exam tempo</button>
+        <button type="button" data-speed="slow" aria-pressed="false">慢速 Slow</button>
+      </div>
+      <p class="tempo-readout" id="tempoReadout" aria-live="polite"></p>
+    </div>
+    <div class="pick-row" id="pickRow">
+      <label for="skillSelect" data-i18n="pickLabel"></label>
+      <select id="skillSelect"></select>
+    </div>
+  </section>
+
+  <section class="card" id="seqCard" aria-label="Practice list">
+    <div class="seq-head">
+      <p class="step-label" id="seqTitle"></p>
+      <span class="seq-count" id="seqCount"></span>
+    </div>
+    <div class="progress-bar" aria-hidden="true"><i id="seqBar"></i></div>
+    <div class="seq-list" id="seqList"></div>
+    <p class="seq-legend" data-i18n="seqLegend"></p>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><b id="statDone">0</b><span data-i18n="statDone"></span></div>
+    <div class="stat"><b id="statPerfect">0</b><span data-i18n="statPerfect"></span></div>
+    <div class="stat"><b id="statProgress">0 / 0</b><span data-i18n="statProgress"></span></div>
+  </div>
+
+  <section class="card" aria-label="Notes">
+    <p class="step-label"><span class="step-num">3</span><span data-i18n="stepPlay"></span></p>
+    <p class="dir-label" data-i18n="asc"></p>
+    <div class="chips" id="chipsUp"></div>
+    <p class="dir-label" data-i18n="desc"></p>
+    <div class="chips" id="chipsDown"></div>
+    <div id="cadenceBlock" class="hidden">
+      <p class="dir-label" id="cadenceLabel"></p>
+      <div class="chips" id="chipsCadence"></div>
+    </div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="completion" id="completion">
+      <p id="completionText"></p>
+      <div class="row-actions">
+        <button type="button" id="completeRandomBtn"></button>
+        <button type="button" id="completeRestartBtn"></button>
+      </div>
+    </div>
+    <div class="row-actions">
+      <button type="button" id="resetBtn"></button>
+      <button type="button" id="skipBtn"></button>
+      <button type="button" id="nextBtn"></button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Input">
+    <p class="step-label" data-i18n="inputTitle"></p>
+    <div class="seg" id="inputSeg">
+      <button type="button" data-input="mic" aria-pressed="true"><span class="main"></span><span class="en sub"></span></button>
+      <button type="button" data-input="midi" aria-pressed="false"><span class="main"></span><span class="en sub"></span></button>
+    </div>
+    <div class="mic-grid" style="margin-top:16px">
+      <div class="heard" id="heardBox">
+        <div class="note" id="heardNote">—</div>
+        <div class="hz" id="heardHz"></div>
+      </div>
+      <div class="mic-side">
+        <div class="input-panel" id="micPanel">
+          <button type="button" class="btn-mic" id="micBtn"></button>
+          <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
+          <div class="mic-error" id="micError"></div>
+          <p class="hint" id="micHint"></p>
+        </div>
+        <div class="input-panel hidden" id="midiPanel">
+          <div class="midi-status" id="midiStatus" aria-live="polite"></div>
+          <div class="device-list" id="midiDevices"></div>
+          <button type="button" class="btn-mic" id="midiBtn"></button>
+          <p class="hint" id="midiHint"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Keyboard">
+    <div class="kb-head">
+      <p class="step-label" data-i18n="kbTitle"></p>
+      <button type="button" class="toggle" id="hintBtn" aria-pressed="true"></button>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <p class="hint" style="margin-top:12px" data-i18n="kbHint"></p>
+  </section>
+
+  <p class="foot" data-i18n="foot"></p>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- UI strings (中文 / English) ---------- */
+var STR = {
+  zh: {
+    title: "琴童 Technical 练习",
+    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
+    stepLevel: "选择 Level",
+    stepExercise: "选择练习和方式",
+    scaleMain: "音阶", scaleSub: "Scales",
+    formulaMain: "Formula Pattern 公式音阶", formulaSub: "Formula Pattern · 同向+反向",
+    chromaticMain: "半音阶", chromaticSub: "Chromatic Scales",
+    triadMain: "分解三和弦", triadSub: "Broken Triads · 原位和转位",
+    dom7Main: "属七和弦（分解）", dom7Sub: "Dominant 7th · Broken",
+    dim7Main: "导音减七和弦（分解）", dim7Sub: "Leading-tone Diminished 7th · Broken",
+    solidMain: "柱式和弦", solidSub: "Solid / Blocked Chords",
+    arpeggioMain: "琶音", arpeggioSub: "Arpeggios · 原位",
+    cadence: "结尾 I–V–I（柱式和弦，App 按最低音判定）",
+    hintScale: "双手（或分手）上行两个八度，再下行回来。",
+    hintFormula: "双手同向上一八度 → 反向分开一八度 → 反向合拢 → 同向下一八度。App 按音高顺序判定。",
+    hintChromatic: "双手一起，半音上行两个八度，再半音下行回来。",
+    hintTriad: "不是琶音：原位 → 第一转位 → 第二转位 → 原位（高八度）……每个位置三个音分解弹，逐个位置上行，再逐个位置下行。",
+    hintTriadCadence: "不是琶音：原位 → 第一转位 → 第二转位 → 原位（高八度）……每个位置三个音分解弹，逐个位置上行，再逐个位置下行，最后 I–V–I 柱式和弦收尾（App 按最低音判定）。",
+    hintBroken7: "原位和三个转位，每个位置四个音分解弹，逐个位置上行两个八度，再逐个位置下行。分手练习。",
+    hintArpeggio: "原位琶音：和弦音连续上行两个八度，再下行回来。分手练习。",
+    hintSolid: "每个位置把整个和弦一起弹（原位和转位逐个上行再下行）。App 只判定每个和弦的最低音，完整和弦对不对请老师把关。",
+    modeLabel: "练习方式（先按顺序，练熟了再随机）",
+    seqMain: "📖 按顺序练习", seqSub: "Sequential · 按书本顺序一个一个练",
+    randomMain: "🎲 随机选题", randomSub: "Random · 像考官抽查，为考试做准备",
+    examiner: "EXAMINER · 考官报题",
+    seqWho: function(i, total){ return "📖 按顺序练习 · 第 " + i + " / " + total + " 个"; },
+    random: "🎲 随机抽题",
+    primaryNext: "下一个 →",
+    primaryFinish: "完成这一轮 ✓",
+    seqListTitle: function(level, exercise){ return "Level " + level + " · " + exercise + "练习清单"; },
+    seqCount: function(done, total){ return "已练完 " + done + " / " + total + " 个"; },
+    seqLegend: "⭐ 全对 · ✓ 练完但有错 · 点任意一个可以跳过去练",
+    completionAll: function(level, exercise, allPerfect){
+      return "🎉 全部练完了！Level " + level + " 的" + exercise + "按顺序都练过一遍了。" +
+        (allPerfect
+          ? "全部 ⭐，都掌握了——去随机抽题，像考试时考官抽查一样练吧。"
+          : "把带 ✓ 的再练到 ⭐，就可以去随机抽题，像考试时考官抽查一样练。");
+    },
+    completionPartial: function(remaining){
+      return "这是清单里的最后一个了，还有 " + remaining + " 个没练完。点上面清单里没打勾的，把它们补上吧。";
+    },
+    goRandom: "🎲 去随机抽题",
+    restartSeq: "↺ 再按顺序练一遍",
+    speakAgain: "🔊 再听一遍",
+    demo: "▶ 示范一遍",
+    stopDemo: "⏹ 停止示范",
+    voiceOn: "语音报题：开",
+    voiceOff: "语音报题：关",
+    pickLabel: "或者自己选一个：",
+    statDone: "已完成题目",
+    statPerfect: "全对题目",
+    statProgress: "本题进度",
+    stepPlay: "开始演奏（按下面的顺序弹）",
+    asc: "上行 ASCENDING ↑",
+    desc: "下行 DESCENDING ↓",
+    reset: "↺ 本题重来",
+    skip: "跳过这个音 →",
+    next: "再来一个 🎲",
+    inputTitle: "🎧 选择连接方式（按家里的琴选）",
+    micModeMain: "🎤 麦克风听音（传统钢琴）", micModeSub: "Microphone · Acoustic piano",
+    midiModeMain: "🎹 MIDI 连接（电钢琴）", midiModeSub: "MIDI · Digital piano · 零误差",
+    heardIdle: "开启麦克风后，这里显示听到的音",
+    heardListening: "正在听…弹一个音试试",
+    heardDemo: "示范中…",
+    heardHz: function(hz){ return hz + " Hz · 听音中…"; },
+    heardMidiIdle: "连接电钢琴后，这里显示弹下的音",
+    heardMidiReady: "MIDI 已连接…弹一个音试试",
+    heardMidi: function(vel){ return "MIDI · 力度 " + vel; },
+    micStart: "开启麦克风，开始听",
+    micStop: "⏹ 关闭麦克风",
+    midiConnect: "连接 MIDI 设备",
+    midiRetry: "↻ 重新检测设备",
+    midiStatusRequesting: "正在请求 MIDI 权限…如果浏览器弹出提示，请点「允许」。",
+    midiStatusWaiting: "⏳ 还没检测到 MIDI 设备。插上 USB 线（或先在系统蓝牙里配对蓝牙 MIDI）后会自动出现，也可以点下面重新检测。",
+    midiStatusConnected: "✅ MIDI 已连接，弹电钢琴就会直接判定，零误差。",
+    midiStatusUnsupported: "⚠️ 这个浏览器不支持网页 MIDI（iPhone / iPad 的 Safari 不支持）。请用安卓手机/平板或电脑的 Chrome 连接电钢琴，或者改用上面的麦克风模式。",
+    midiStatusDenied: "MIDI 权限被拒绝了。请在浏览器设置里允许这个页面访问 MIDI 设备，再点一次「连接 MIDI 设备」；或者改用麦克风模式。",
+    midiStatusError: function(name){
+      return "MIDI 连接失败（" + name + "）。可以点下面再试一次，或者改用麦克风模式。";
+    },
+    midiHint: "用 USB 线把电钢琴连到电脑/平板，或先在系统蓝牙设置里配对蓝牙 MIDI 键盘，再回到这里点连接。连上后按键信号直接判定，双手一起弹也能分清。iPhone / iPad 的网页不支持 MIDI，模式 B 完整体验要等以后的原生 App。",
+    micHint: "把手机/平板放在钢琴旁，<strong>一次弹一个音</strong>，每个音弹清楚再弹下一个——现在判定更快，中等速度也能跟上；冲考试速度还是建议 MIDI。双手相隔八度一起弹时音名相同，也能判断。声音只在本机浏览器里分析，不会上传。",
+    kbTitle: "🎹 屏幕键盘（没琴时先试这个）",
+    hintOn: "提示下一个音：开",
+    hintOff: "提示下一个音：关",
+    kbHint: "点键盘弹奏，走的是和麦克风、MIDI 完全相同的判断。橙色圆点是下一个该弹的音，练熟了可以关掉提示，模拟考试。",
+    foot: "题库按 RCM（Royal Conservatory of Music）2022 Piano Syllabus 整理：Levels 1–6 音阶两个八度（1–2 级分手、3–6 级双手）；分解三和弦按原位和转位逐个位置弹（1–2 级分手一个八度，3 级分手两个八度，4–6 级双手两个八度，5–6 级结尾 I–V–I，小调 i–V–i）；Level 6 另含 formula pattern、半音阶、属七/导音减七分解与柱式和弦、主/属七/减七琶音。柱式和弦 App 只判定最低音。原型只判断音高顺序，指法、节奏和音色还是要靠老师把关。",
+    levelSmall: function(hands){ return hands + " · 两个八度"; },
+    playNote: function(name){ return "弹 " + name; },
+    ready: function(first){ return "准备好了就开始弹：先上行到最高音，再下行回来。第一个音是 " + first + "。"; },
+    correct: function(heard, next, downStart){
+      return "对了 ✓ 听到 " + heard + "。下一个：" + next + (downStart ? "（开始下行）" : "");
+    },
+    wrong: function(expected, heard){
+      return "这里应该是 " + expected + "，但听到的是 " + heard + "。别急，再弹一次 " + expected + "。";
+    },
+    skippedFb: function(next){ return "跳过了。下一个：" + next + "。"; },
+    demoListen: "听示范：跟着蓝色高亮的音，一起在心里唱出来。",
+    demoDone: function(first){ return "示范听完了，轮到你弹。第一个音是 " + first + "。"; },
+    finishPerfectFb: "全对 ✓ 完成！",
+    finishWrongFb: function(n){ return "完成啦，有 " + n + " 处弹错了，看看下面的清单。"; },
+    verdictPerfectTitle: "⭐ 全对，太棒了！",
+    verdictPerfectBody: function(skillName, mode, isLast){
+      var tail = mode === "seq"
+        ? (isLast ? "这是清单里的最后一个了。" : "点「下一个」练清单里的下一个吧。")
+        : "点「再来一个」让考官出下一题吧。";
+      return skillName + "，上行下行一个音都没错。" + tail;
+    },
+    verdictWrongTitle: "弹完了，看看错在哪",
+    verdictWrongIntro: function(n){ return "一共 " + n + " 处需要再练："; },
+    verdictWrongOutro: "点「本题重来」再弹一遍，或者先点「示范一遍」听一听正确的。",
+    wrongSkipped: function(i, name){ return "第 " + i + " 个音 " + name + "：跳过了"; },
+    wrongPlayed: function(i, name, played){
+      return "第 " + i + " 个音应弹 " + name + "，弹成了 " + played;
+    },
+    micErrUnsupported: "这个浏览器不支持麦克风听音（或页面不在安全环境里打开）。可以试试上面的 MIDI 连接（电钢琴），或用下面的屏幕键盘，判断逻辑是一样的。",
+    micErrDenied: "麦克风权限被拒绝了。请在浏览器地址栏/设置里允许这个页面使用麦克风，再点一次「开启麦克风」。也可以先用下面的屏幕键盘试。",
+    micErrNotFound: "没找到麦克风设备。先用下面的屏幕键盘试，判断逻辑是一样的。",
+    micErrGeneric: function(name){
+      return "麦克风开启失败（" + name + "）。先用下面的屏幕键盘试，判断逻辑是一样的。";
+    }
+  },
+  en: {
+    title: "Piano Technical Practice",
+    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
+    stepLevel: "Choose a level",
+    stepExercise: "Choose exercise and mode",
+    scaleMain: "Scales", scaleSub: "音阶",
+    formulaMain: "Formula Pattern", formulaSub: "公式音阶 · Parallel + contrary",
+    chromaticMain: "Chromatic Scales", chromaticSub: "半音阶",
+    triadMain: "Broken Triads", triadSub: "分解三和弦 · Root position & inversions",
+    dom7Main: "Dominant 7th (broken)", dom7Sub: "属七和弦（分解）",
+    dim7Main: "Leading-tone Dim. 7th (broken)", dim7Sub: "导音减七和弦（分解）",
+    solidMain: "Solid / Blocked Chords", solidSub: "柱式和弦",
+    arpeggioMain: "Arpeggios", arpeggioSub: "琶音 · Root position",
+    cadence: "ENDING I–V–I (solid chords; judged by lowest note)",
+    hintScale: "Play up two octaves, then back down.",
+    hintFormula: "Hands together up one octave → contrary motion apart one octave → contrary back together → down one octave. Judged by pitch order.",
+    hintChromatic: "Hands together, semitones up two octaves, then back down.",
+    hintTriad: "Not an arpeggio: root position → 1st inversion → 2nd inversion → root position (octave up)… three broken notes per position, climbing position by position, then back down.",
+    hintTriadCadence: "Not an arpeggio: root position → 1st inversion → 2nd inversion → root position (octave up)… three broken notes per position, climbing position by position, then back down, ending with solid I–V–I chords (judged by lowest note).",
+    hintBroken7: "Root position and three inversions, four broken notes per position, climbing two octaves position by position, then back down. Hands separately.",
+    hintArpeggio: "Root-position arpeggio: chord tones in a continuous line up two octaves, then back down. Hands separately.",
+    hintSolid: "Play each position as one solid chord (root position and inversions, up then down). The app judges only the lowest note of each chord — a teacher checks the full chord.",
+    modeLabel: "Practice mode (in order first, then random)",
+    seqMain: "📖 Sequential practice", seqSub: "按顺序练习 · In book order, one by one",
+    randomMain: "🎲 Random questions", randomSub: "随机选题 · Examiner-style spot checks for the exam",
+    examiner: "EXAMINER · 考官报题",
+    seqWho: function(i, total){ return "📖 SEQUENTIAL PRACTICE · " + i + " OF " + total; },
+    random: "🎲 Random question",
+    primaryNext: "Next →",
+    primaryFinish: "Finish this round ✓",
+    seqListTitle: function(level, exercise){ return "Level " + level + " · " + exercise + " practice list"; },
+    seqCount: function(done, total){ return done + " of " + total + " practised"; },
+    seqLegend: "⭐ Perfect · ✓ Finished with mistakes · Tap any item to jump to it",
+    completionAll: function(level, exercise, allPerfect){
+      return "🎉 All done! You've practised every Level " + level + " " + exercise.toLowerCase() + " item in order. " +
+        (allPerfect
+          ? "All ⭐ — mastered! Now try random questions, spot checks just like the examiner in the exam."
+          : "Turn the ✓ items into ⭐, then try random questions — spot checks, just like the examiner in the exam.");
+    },
+    completionPartial: function(remaining){
+      return "That was the last one on the list, but " + remaining + (remaining === 1 ? " item is" : " items are") + " still unpractised. Tap the unticked ones in the list above to finish them off.";
+    },
+    goRandom: "🎲 Try random questions",
+    restartSeq: "↺ Practise in order again",
+    speakAgain: "🔊 Hear it again",
+    demo: "▶ Play a demo",
+    stopDemo: "⏹ Stop demo",
+    voiceOn: "Prompt voice: On",
+    voiceOff: "Prompt voice: Off",
+    pickLabel: "Or pick one yourself:",
+    statDone: "Questions done",
+    statPerfect: "Perfect rounds",
+    statProgress: "This question",
+    stepPlay: "Start playing (follow the order below)",
+    asc: "ASCENDING ↑",
+    desc: "DESCENDING ↓",
+    reset: "↺ Restart this one",
+    skip: "Skip this note →",
+    next: "Next question 🎲",
+    inputTitle: "🎧 Choose how to connect (match your piano at home)",
+    micModeMain: "🎤 Microphone (acoustic piano)", micModeSub: "麦克风听音 · 传统钢琴",
+    midiModeMain: "🎹 MIDI (digital piano)", midiModeSub: "MIDI 连接 · 电钢琴 · Zero error",
+    heardIdle: "The note we hear will show here",
+    heardListening: "Listening… play a note",
+    heardDemo: "Playing demo…",
+    heardHz: function(hz){ return hz + " Hz · listening…"; },
+    heardMidiIdle: "Connect the digital piano and notes will show here",
+    heardMidiReady: "MIDI connected… play a note",
+    heardMidi: function(vel){ return "MIDI · velocity " + vel; },
+    micStart: "Turn on the microphone",
+    micStop: "⏹ Turn off microphone",
+    midiConnect: "Connect MIDI device",
+    midiRetry: "↻ Detect devices again",
+    midiStatusRequesting: "Requesting MIDI permission… if the browser asks, tap “Allow”.",
+    midiStatusWaiting: "⏳ No MIDI device detected yet. Plug in the USB cable (or pair Bluetooth MIDI in system settings first) and it will appear automatically — or tap below to detect again.",
+    midiStatusConnected: "✅ MIDI connected. Play the digital piano and every key press is judged directly, with zero error.",
+    midiStatusUnsupported: "⚠️ This browser doesn't support Web MIDI (Safari on iPhone / iPad doesn't). Use Chrome on an Android phone/tablet or a computer to connect a digital piano, or switch to microphone mode above.",
+    midiStatusDenied: "MIDI permission was denied. Allow this page to access MIDI devices in your browser settings, then tap “Connect MIDI device” again — or use microphone mode.",
+    midiStatusError: function(name){
+      return "MIDI connection failed (" + name + "). Tap below to try again, or use microphone mode.";
+    },
+    midiHint: "Connect the digital piano to the computer/tablet with a USB cable, or pair a Bluetooth MIDI keyboard in system Bluetooth settings first, then tap connect here. Once connected, key presses are judged directly — hands together included. Web pages on iPhone / iPad can't use MIDI; the full Mode B experience will come with the future native app.",
+    micHint: "Put the phone/tablet beside the piano and <strong>play one note at a time</strong>, each note clear before the next — judging is faster now and keeps up at moderate speeds; for full exam speed, MIDI is still best. Hands an octave apart share note names, so that works too. Audio is analysed only in this browser — nothing is uploaded.",
+    kbTitle: "🎹 On-screen keyboard (try this without a piano)",
+    hintOn: "Next-note hint: On",
+    hintOff: "Next-note hint: Off",
+    kbHint: "Tap the keys to play — judging is exactly the same as with the microphone or MIDI. The orange dot marks the next note; turn the hint off to simulate the exam.",
+    foot: "Questions follow the RCM (Royal Conservatory of Music) 2022 Piano Syllabus: two-octave scales at Levels 1–6 (hands separately at Levels 1–2, hands together at Levels 3–6); broken triads in root position and inversions, position by position (one octave hands separately at Levels 1–2, two octaves hands separately at Level 3, two octaves hands together at Levels 4–6, ending I–V–I, i–V–i in minor, at Levels 5–6); Level 6 also includes formula pattern, chromatic scales, broken/solid dominant-7th and leading-tone diminished-7th chords, and tonic/dominant-7th/diminished-7th arpeggios. Solid chords are judged by their lowest note only. This prototype only judges pitch order — fingering, rhythm and tone still need a teacher's ear.",
+    levelSmall: function(hands){ return hands + " · two octaves"; },
+    playNote: function(name){ return "Play " + name; },
+    ready: function(first){ return "Start when ready: play up to the top note, then back down. First note: " + first + "."; },
+    correct: function(heard, next, downStart){
+      return "Correct ✓ Heard " + heard + ". Next: " + next + (downStart ? " (starting down)" : "");
+    },
+    wrong: function(expected, heard){
+      return "This should be " + expected + ", but we heard " + heard + ". Take your time and play " + expected + " again.";
+    },
+    skippedFb: function(next){ return "Skipped. Next: " + next + "."; },
+    demoListen: "Listen to the demo: follow the blue notes and sing along in your head.",
+    demoDone: function(first){ return "Demo finished — your turn. First note: " + first + "."; },
+    finishPerfectFb: "All correct ✓ Done!",
+    finishWrongFb: function(n){ return "Finished — " + n + (n === 1 ? " spot" : " spots") + " to practise. See the list below."; },
+    verdictPerfectTitle: "⭐ Perfect — well done!",
+    verdictPerfectBody: function(skillName, mode, isLast){
+      var tail = mode === "seq"
+        ? (isLast ? "That was the last one on the list." : "Tap “Next” for the next one on the list.")
+        : "Tap “Next question” for the examiner's next pick.";
+      return skillName + ", up and down without a single wrong note. " + tail;
+    },
+    verdictWrongTitle: "Finished — here's what to fix",
+    verdictWrongIntro: function(n){ return n + (n === 1 ? " spot" : " spots") + " to practise:"; },
+    verdictWrongOutro: "Tap “Restart this one” to try again, or “Play a demo” to hear it correctly first.",
+    wrongSkipped: function(i, name){ return "Note " + i + " (" + name + "): skipped"; },
+    wrongPlayed: function(i, name, played){
+      return "Note " + i + " should be " + name + ", but was played as " + played;
+    },
+    micErrUnsupported: "This browser doesn't support microphone listening (or the page isn't in a secure context). Try MIDI above (digital piano) or the on-screen keyboard below — the judging is identical.",
+    micErrDenied: "Microphone permission was denied. Allow this page to use the microphone in your browser settings, then tap “Turn on the microphone” again. Or try the on-screen keyboard below.",
+    micErrNotFound: "No microphone found. Try the on-screen keyboard below — the judging is identical.",
+    micErrGeneric: function(name){
+      return "Couldn't start the microphone (" + name + "). Try the on-screen keyboard below — the judging is identical.";
+    }
+  }
+};
+
+/* ---------- Music data: RCM Levels 1-6 (2022 syllabus keys) ---------- */
+var LEVELS = {
+  1:{ major:["C","G","F"],          minor:["A","E","D"], minorForms:["natural","harmonic"], hands:"hands separately", handsCn:"分手",
+      triadHands:"hands separately", triadHandsCn:"分手", triadOctaves:1 },
+  2:{ major:["G","F","B♭"],         minor:["E","D","G"], minorForms:["harmonic","melodic"], hands:"hands separately", handsCn:"分手",
+      triadHands:"hands separately", triadHandsCn:"分手", triadOctaves:1 },
+  3:{ major:["D","F","B♭"],         minor:["B","D","G"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手",
+      triadHands:"hands separately", triadHandsCn:"分手", triadOctaves:2 },
+  4:{ major:["D","A","B♭","E♭"],    minor:["B","G","C"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手",
+      triadHands:"hands together", triadHandsCn:"双手", triadOctaves:2 },
+  5:{ major:["A","E","F","A♭"],     minor:["A","E","F"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手",
+      triadHands:"hands together", triadHandsCn:"双手", triadOctaves:2 },
+  6:{ major:["G","E","B","D♭"],     minor:["G","E","B","C♯"], minorForms:["harmonic","melodic"], hands:"hands together", handsCn:"双手",
+      triadHands:"hands together", triadHandsCn:"双手", triadOctaves:2 }
+};
+/* Exercise types in syllabus order; the extra Level 6 types follow the
+   Level 6 Technical Requirements table (formula pattern, chromatic,
+   dominant-7th / leading-tone diminished-7th chords, arpeggios). */
+var TYPES = [
+  { id:"scale",     levels:[1,2,3,4,5,6] },
+  { id:"formula",   levels:[6] },
+  { id:"chromatic", levels:[6] },
+  { id:"triad",     levels:[1,2,3,4,5,6] },
+  { id:"dom7",      levels:[6] },
+  { id:"dim7",      levels:[6] },
+  { id:"solid",     levels:[6] },
+  { id:"arpeggio",  levels:[6] }
+];
+function typesForLevel(level){
+  return TYPES.filter(function(x){ return x.levels.indexOf(level) >= 0; });
+}
+/* Exam tempos from the RCM syllabus Technical Requirements tables:
+   metronome mark (quarter-note bpm) + note value played at that mark.
+   per = notes per beat (quarter 1, eighth 2, triplet 3, sixteenth 4), so
+   the interval between demo notes is 60 / bpm / per seconds. Level 6 solid
+   tonic triads are quarter notes at ♩=80; solid dominant/diminished 7ths
+   are quarter notes at ♩=72 (see examTempo). */
+var EXAM_TEMPOS = {
+  1:{ scale:{bpm:69, per:2, value:"eighth"},    triad:{bpm:50, per:3, value:"triplet"} },
+  2:{ scale:{bpm:80, per:2, value:"eighth"},    triad:{bpm:60, per:3, value:"triplet"} },
+  3:{ scale:{bpm:80, per:2, value:"eighth"},    triad:{bpm:69, per:3, value:"triplet"} },
+  4:{ scale:{bpm:92, per:2, value:"eighth"},    triad:{bpm:60, per:3, value:"triplet"},
+      arpeggio:{bpm:72, per:2, value:"eighth"} },
+  5:{ scale:{bpm:104, per:2, value:"eighth"},   triad:{bpm:66, per:3, value:"triplet"},
+      dom7:{bpm:72, per:2, value:"eighth"},     arpeggio:{bpm:80, per:2, value:"eighth"} },
+  6:{ scale:{bpm:60, per:4, value:"sixteenth"}, formula:{bpm:60, per:4, value:"sixteenth"},
+      chromatic:{bpm:60, per:4, value:"sixteenth"},
+      triad:{bpm:80, per:3, value:"triplet"},
+      dom7:{bpm:88, per:2, value:"eighth"},     dim7:{bpm:88, per:2, value:"eighth"},
+      solid:{bpm:72, per:1, value:"quarter"},   arpeggio:{bpm:92, per:2, value:"eighth"} }
+};
+var NOTE_VALUE_LABEL = {
+  quarter:  { zh:"四分音符",   en:"quarter notes" },
+  eighth:   { zh:"八分音符",   en:"eighth notes" },
+  triplet:  { zh:"三连音",     en:"triplets" },
+  sixteenth:{ zh:"十六分音符", en:"sixteenth notes" }
+};
+var SLOW_FACTOR = 0.6; /* slow demo = 60% of exam speed, for learning first */
+var LETTERS = ["C","D","E","F","G","A","B"];
+var NATURAL_PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+var SHARP_NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+var FLAT_NAMES  = ["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"];
+var FORM_CN = {natural:"自然", harmonic:"和声", melodic:"旋律"};
+
+function parseTonic(name){
+  var letter = name.charAt(0), acc = 0;
+  if(name.indexOf("♭") >= 0) acc = -1;
+  if(name.indexOf("♯") >= 0) acc = 1;
+  return { letter:letter, acc:acc, pc:(NATURAL_PC[letter] + acc + 12) % 12, display:name };
+}
+function tonicSpeechEn(name){
+  return name.replace("♭"," flat").replace("♯"," sharp");
+}
+function tonicSpeechCn(name){
+  /* B♭ -> 降B, F♯ -> 升F, so zh-CN TTS reads it naturally */
+  return name.replace("♭","").replace("♯","") === name ? name :
+    (name.indexOf("♭") >= 0 ? "降" : "升") + name.charAt(0);
+}
+function spellNote(tonic, degree, semitone){
+  var li = (LETTERS.indexOf(tonic.letter) + degree) % 7;
+  var letter = LETTERS[li];
+  var targetPc = (tonic.pc + semitone) % 12;
+  var diff = ((targetPc - NATURAL_PC[letter]) % 12 + 18) % 12 - 6;
+  var acc = "";
+  if(diff === 1) acc = "♯"; else if(diff === -1) acc = "♭";
+  else if(diff === 2) acc = "𝄪"; else if(diff === -2) acc = "𝄫";
+  return letter + acc;
+}
+
+/* ---------- Note-sequence builders ----------
+   Every judged step is {name, pc, rel, dir} where rel = semitones above the
+   key tonic (for keyboard/demo) and dir = "up" | "down" | "cadence" (chip
+   rows). Solid-chord steps add chord:true and chordRels (all chord tones);
+   they are judged by their lowest note only. */
+function makeNote(tonic, degree, semitone, dir){
+  return {
+    name: spellNote(tonic, degree, semitone),
+    pc: ((tonic.pc + semitone) % 12 + 12) % 12,
+    rel: semitone,
+    dir: dir
+  };
+}
+function scaleNotes(skill, tonic){
+  var asc, desc, notes = [], d;
+  if(skill.mode === "major"){ asc = [0,2,4,5,7,9,11]; desc = asc; }
+  else if(skill.form === "natural"){ asc = [0,2,3,5,7,8,10]; desc = asc; }
+  else if(skill.form === "harmonic"){ asc = [0,2,3,5,7,8,11]; desc = asc; }
+  else { asc = [0,2,3,5,7,9,11]; desc = [0,2,3,5,7,8,10]; } /* melodic: raised 6th/7th up, natural down */
+  for(d = 0; d <= 14; d++)
+    notes.push(makeNote(tonic, d, d === 14 ? 24 : asc[d % 7] + 12 * Math.floor(d / 7), "up"));
+  for(d = 13; d >= 0; d--)
+    notes.push(makeNote(tonic, d, desc[d % 7] + 12 * Math.floor(d / 7), "down"));
+  return notes;
+}
+/* Chromatic spelling: sharps ascending, flats descending (the two Level 6
+   starting notes, E and D-flat, spelled out in full). */
+var CHROMATIC = {
+  "E": {
+    up:   ["E","F","F♯","G","G♯","A","A♯","B","C","C♯","D","D♯","E",
+           "F","F♯","G","G♯","A","A♯","B","C","C♯","D","D♯","E"],
+    down: ["E♭","D","D♭","C","B","B♭","A","A♭","G","G♭","F","E",
+           "E♭","D","D♭","C","B","B♭","A","A♭","G","G♭","F","E"]
+  },
+  "D♭": {
+    up:   ["D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B","C","D♭",
+           "D","E♭","E","F","G♭","G","A♭","A","B♭","B","C","D♭"],
+    down: ["C","B","B♭","A","A♭","G","G♭","F","E","E♭","D","D♭",
+           "C","B","B♭","A","A♭","G","G♭","F","E","E♭","D","D♭"]
+  }
+};
+function chromaticNotes(skill, tonic){
+  var spec = CHROMATIC[skill.tonic], notes = [], i;
+  for(i = 0; i < spec.up.length; i++)
+    notes.push({ name:spec.up[i], pc:(tonic.pc + i) % 12, rel:i, dir:"up" });
+  for(i = 0; i < spec.down.length; i++)
+    notes.push({ name:spec.down[i], pc:((tonic.pc + 23 - i) % 12 + 12) % 12, rel:23 - i, dir:"down" });
+  return notes;
+}
+/* Chord tones as {deg, semi} relative to the KEY tonic, so spellNote gives
+   correct letter names (e.g. leading-tone dim.7 in C♯ minor: B♯–D♯–F♯–A;
+   dominant 7th in D♭ major: A♭–C–E♭–G♭). */
+function chordTones(skill){
+  var kind = skill.type === "dom7" ? "dom7"
+    : skill.type === "dim7" ? "dim7"
+    : (skill.sub || "tonic");
+  if(kind === "dom7")
+    return [{deg:4,semi:7},{deg:6,semi:11},{deg:8,semi:14},{deg:10,semi:17}];
+  if(kind === "dim7")
+    return [{deg:6,semi:11},{deg:8,semi:14},{deg:10,semi:17},{deg:12,semi:20}];
+  var third = skill.mode === "major" ? 4 : 3;
+  return [{deg:0,semi:0},{deg:2,semi:third},{deg:4,semi:7}];
+}
+/* Position k of a chord (k=0 root position, then each inversion, wrapping
+   into the next octave): tones rotated so tone k mod n is at the bottom. */
+function chordPosition(tones, k){
+  var n = tones.length, out = [], j;
+  for(j = 0; j < n; j++){
+    var idx = k + j, tone = tones[idx % n], oct = Math.floor(idx / n);
+    out.push({ deg:tone.deg + 7 * oct, semi:tone.semi + 12 * oct });
+  }
+  return out;
+}
+function chordStep(tonic, position, dir){
+  var names = position.map(function(p){ return spellNote(tonic, p.deg, p.semi); });
+  return {
+    name: names.join("–"),
+    pc: ((tonic.pc + position[0].semi) % 12 + 12) % 12,
+    rel: position[0].semi,
+    dir: dir,
+    chord: true,
+    chordRels: position.map(function(p){ return p.semi; })
+  };
+}
+/* I–V–I (i–V–i in minor) solid-chord cadence ending tonic triads. */
+function cadenceSteps(skill, tonic){
+  var third = skill.mode === "major" ? 4 : 3;
+  var I = [{deg:0,semi:0},{deg:2,semi:third},{deg:4,semi:7}];
+  var V = [{deg:4,semi:7},{deg:6,semi:11},{deg:8,semi:14}]; /* major V in both modes */
+  return [chordStep(tonic, I, "cadence"), chordStep(tonic, V, "cadence"),
+          chordStep(tonic, I, "cadence")];
+}
+/* Broken chord (triad / dominant 7th / diminished 7th): NOT an arpeggio.
+   Each position is played broken bottom-to-top, climbing position by
+   position (root → 1st inv. → 2nd inv. → root an octave up → …) until the
+   bottom note has travelled the full range, then each position is played
+   broken top-to-bottom on the way back down. */
+function brokenChordNotes(skill, tonic){
+  var tones = chordTones(skill), n = tones.length;
+  var top = n * skill.octaves, notes = [], k, j;
+  for(k = 0; k <= top; k++){
+    var pos = chordPosition(tones, k);
+    for(j = 0; j < n; j++) notes.push(makeNote(tonic, pos[j].deg, pos[j].semi, "up"));
+  }
+  for(k = top - 1; k >= 0; k--){
+    var dpos = chordPosition(tones, k);
+    for(j = n - 1; j >= 0; j--) notes.push(makeNote(tonic, dpos[j].deg, dpos[j].semi, "down"));
+  }
+  if(skill.cadence) notes = notes.concat(cadenceSteps(skill, tonic));
+  return notes;
+}
+/* Solid/blocked chords: same positions as broken, one judged step per
+   chord (lowest note), ending with the cadence for tonic triads. */
+function solidChordNotes(skill, tonic){
+  var tones = chordTones(skill), n = tones.length;
+  var top = n * skill.octaves, notes = [], k;
+  for(k = 0; k <= top; k++) notes.push(chordStep(tonic, chordPosition(tones, k), "up"));
+  for(k = top - 1; k >= 0; k--) notes.push(chordStep(tonic, chordPosition(tones, k), "down"));
+  if(skill.cadence) notes = notes.concat(cadenceSteps(skill, tonic));
+  return notes;
+}
+/* Arpeggio: root position only, chord tones in one continuous line up two
+   octaves and back down (this is what the old "broken triad" wrongly did). */
+function arpeggioNotes(skill, tonic){
+  var tones = chordTones(skill), asc = [], oct, j;
+  for(oct = 0; oct < 2; oct++)
+    for(j = 0; j < tones.length; j++)
+      asc.push({ deg:tones[j].deg + 7 * oct, semi:tones[j].semi + 12 * oct });
+  asc.push({ deg:tones[0].deg + 14, semi:tones[0].semi + 24 });
+  var notes = asc.map(function(p){ return makeNote(tonic, p.deg, p.semi, "up"); });
+  for(j = asc.length - 2; j >= 0; j--)
+    notes.push(makeNote(tonic, asc[j].deg, asc[j].semi, "down"));
+  return notes;
+}
+function buildSequence(skill){
+  var tonic = parseTonic(skill.tonic);
+  if(skill.type === "scale" || skill.type === "formula") return scaleNotes(skill, tonic);
+  if(skill.type === "chromatic") return chromaticNotes(skill, tonic);
+  if(skill.type === "arpeggio") return arpeggioNotes(skill, tonic);
+  if(skill.type === "solid") return solidChordNotes(skill, tonic);
+  return brokenChordNotes(skill, tonic); /* triad, dom7, dim7 */
+}
+
+function skillPool(level, type){
+  var L = LEVELS[level], pool = [], i, j;
+  function add(tonic, mode, form, sub, hands, handsCn, octaves, cadence){
+    pool.push({ tonic:tonic, mode:mode, form:form || null, type:type, sub:sub || null,
+                hands:hands, handsCn:handsCn, octaves:octaves, cadence:!!cadence });
+  }
+  if(type === "scale"){
+    for(i = 0; i < L.major.length; i++) add(L.major[i], "major", null, null, L.hands, L.handsCn, 2);
+    for(i = 0; i < L.minor.length; i++)
+      for(j = 0; j < L.minorForms.length; j++)
+        add(L.minor[i], "minor", L.minorForms[j], null, L.hands, L.handsCn, 2);
+  } else if(type === "formula"){
+    add("E", "major", null, null, "hands together", "双手", 2);
+    add("E", "minor", "harmonic", null, "hands together", "双手", 2);
+  } else if(type === "chromatic"){
+    add("E", "major", null, null, "hands together", "双手", 2);
+    add("D♭", "major", null, null, "hands together", "双手", 2);
+  } else if(type === "triad"){
+    var cad = level >= 5; /* I–V–I ending from Level 5 */
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, null, L.triadHands, L.triadHandsCn, L.triadOctaves, cad);
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, null, L.triadHands, L.triadHandsCn, L.triadOctaves, cad);
+  } else if(type === "dom7"){
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, null, "hands separately", "分手", 2);
+  } else if(type === "dim7"){
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, null, "hands separately", "分手", 2);
+  } else if(type === "solid" || type === "arpeggio"){
+    var solid = type === "solid";
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, "tonic",
+          solid ? "hands together" : "hands separately", solid ? "双手" : "分手", 2, solid);
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, "tonic",
+          solid ? "hands together" : "hands separately", solid ? "双手" : "分手", 2, solid);
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, "dom7", "hands separately", "分手", 2);
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, "dim7", "hands separately", "分手", 2);
+  }
+  return pool;
+}
+function skillKey(s){
+  return s.tonic + "|" + s.mode + "|" + (s.form || "") + "|" + s.type + "|" + (s.sub || "");
+}
+function skillEnglish(s){
+  var key = tonicSpeechEn(s.tonic) + " " + s.mode;
+  var range = ", " + (s.octaves === 1 ? "one octave" : "two octaves") + ", " + s.hands;
+  var inv = ", root position and inversions";
+  switch(s.type){
+    case "scale":
+      return tonicSpeechEn(s.tonic) + " " +
+        (s.mode === "major" ? "major" : s.form + " minor") + " scale" + range;
+    case "formula":
+      return tonicSpeechEn(s.tonic) + " " +
+        (s.mode === "major" ? "major" : "harmonic minor") + " formula pattern" + range;
+    case "chromatic":
+      return "Chromatic scale starting on " + tonicSpeechEn(s.tonic) + range;
+    case "triad":
+      return key + " broken triad" + inv + range +
+        (s.cadence ? ", ending with a one–five–one progression" : "");
+    case "dom7":
+      return "Dominant seventh chord in " + key + ", broken" + inv + range;
+    case "dim7":
+      return "Leading-tone diminished seventh chord in " + key + ", broken" + inv + range;
+    case "solid":
+      if(s.sub === "dom7") return "Dominant seventh chord in " + key + ", solid" + inv + range;
+      if(s.sub === "dim7") return "Leading-tone diminished seventh chord in " + key + ", solid" + inv + range;
+      return key + " solid triad" + inv + range + ", ending with a one–five–one progression";
+    case "arpeggio":
+      if(s.sub === "dom7") return "Dominant seventh arpeggio in " + key + ", root position" + range;
+      if(s.sub === "dim7") return "Leading-tone diminished seventh arpeggio in " + key + ", root position" + range;
+      return key + " tonic arpeggio, root position" + range;
+  }
+  return key + range;
+}
+function skillChinese(s){
+  var key = tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "小调");
+  var range = "，" + (s.octaves === 1 ? "一个八度" : "两个八度") + "，" + s.handsCn + "练习";
+  switch(s.type){
+    case "scale":
+      return tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调"
+        : FORM_CN[s.form] + "小调") + "音阶" + range;
+    case "formula":
+      return tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "和声小调") +
+        "公式音阶（formula pattern）" + range;
+    case "chromatic":
+      return "从" + tonicSpeechCn(s.tonic) + "开始的半音阶" + range;
+    case "triad":
+      return key + "分解三和弦，原位和转位" + range +
+        (s.cadence ? "，最后 " + (s.mode === "minor" ? "i–V–i" : "I–V–I") + " 收尾" : "");
+    case "dom7":
+      return key + "属七和弦，分解，原位和转位" + range;
+    case "dim7":
+      return key + "导音减七和弦，分解，原位和转位" + range;
+    case "solid":
+      if(s.sub === "dom7") return key + "属七和弦，柱式，原位和转位" + range;
+      if(s.sub === "dim7") return key + "导音减七和弦，柱式，原位和转位" + range;
+      return key + "柱式三和弦，原位和转位" + range + "，最后 " + (s.mode === "minor" ? "i–V–i" : "I–V–I") + " 收尾";
+    case "arpeggio":
+      if(s.sub === "dom7") return key + "属七琶音，原位" + range;
+      if(s.sub === "dim7") return key + "导音减七琶音，原位" + range;
+      return key + "主和弦琶音，原位" + range;
+  }
+  return key + range;
+}
+function skillName(s, level, lang){
+  return lang === "zh" ? skillChinese(s) : skillEnglish(s);
+}
+/* Short label for the sequential checklist (exercise type is already chosen). */
+function skillShort(s, lang){
+  if(lang === "zh"){
+    var key = tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "小调");
+    if(s.type === "scale" && s.mode === "minor")
+      return tonicSpeechCn(s.tonic) + FORM_CN[s.form] + "小调";
+    if(s.type === "formula")
+      return tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "和声小调") + "公式";
+    if(s.type === "chromatic") return tonicSpeechCn(s.tonic) + "半音阶";
+    if(s.sub === "dom7") return key + "属七";
+    if(s.sub === "dim7") return key + "减七";
+    if(s.sub === "tonic") return key + "主和弦";
+    return key;
+  }
+  var keyEn = tonicSpeechEn(s.tonic) + " " + s.mode;
+  if(s.type === "scale" && s.mode === "minor")
+    return tonicSpeechEn(s.tonic) + " " + s.form + " minor";
+  if(s.type === "formula")
+    return tonicSpeechEn(s.tonic) + " " + (s.mode === "major" ? "major" : "harmonic minor") + " formula";
+  if(s.type === "chromatic") return "Chromatic on " + tonicSpeechEn(s.tonic);
+  if(s.sub === "dom7") return keyEn + " dom. 7th";
+  if(s.sub === "dim7") return keyEn + " dim. 7th";
+  if(s.sub === "tonic") return keyEn + " tonic";
+  return keyEn;
+}
+function patternHint(s, lang){
+  var str = STR[lang];
+  if(s.type === "scale") return str.hintScale;
+  if(s.type === "formula") return str.hintFormula;
+  if(s.type === "chromatic") return str.hintChromatic;
+  if(s.type === "triad"){
+    if(!s.cadence) return str.hintTriad;
+    return s.mode === "minor"
+      ? str.hintTriadCadence.replace("I–V–I", "i–V–i")
+      : str.hintTriadCadence;
+  }
+  if(s.type === "dom7" || s.type === "dim7") return str.hintBroken7;
+  if(s.type === "arpeggio") return str.hintArpeggio;
+  return str.hintSolid;
+}
+function usesFlats(s){
+  return s.tonic.indexOf("♭") >= 0 || s.tonic === "F" ||
+    (s.mode === "minor" && (s.tonic === "D" || s.tonic === "G" || s.tonic === "C" || s.tonic === "F"));
+}
+
+/* ---------- Demo tempo (exam by default, slow option for learning) ---------- */
+function examTempo(){
+  var table = EXAM_TEMPOS[state.level] || {};
+  var type = state.skill ? state.skill.type : state.type;
+  var tempo = table[type] || table.scale || { bpm:60, per:2, value:"eighth" };
+  /* Level 6 solid tonic triads: quarter notes at ♩=80 (the ♩=72 in the
+     table is for solid dominant/diminished 7ths). */
+  if(type === "solid" && state.skill && state.skill.sub === "tonic")
+    tempo = { bpm:80, per:1, value:"quarter" };
+  return tempo;
+}
+/* Tempo the demo actually plays at: exam mark, or 60% of it when slow is
+   chosen. The slow bpm is rounded and playback uses that same rounded
+   value, so the displayed ♩ is exactly what is heard. */
+function currentTempo(){
+  var exam = examTempo();
+  if(state.demoSpeed !== "slow") return exam;
+  return { bpm:Math.round(exam.bpm * SLOW_FACTOR), per:exam.per, value:exam.value };
+}
+/* Milliseconds until the next demo note after `note`: broken/scale notes
+   follow the note value; solid chords and the I–V–I cadence are spaced as
+   quarter notes at the same ♩. */
+function demoIntervalMs(note){
+  var tempo = currentTempo();
+  var per = (note.chord || note.dir === "cadence") ? 1 : tempo.per;
+  return 60000 / tempo.bpm / per;
+}
+function renderTempo(){
+  var exam = examTempo(), cur = currentTempo();
+  var label = NOTE_VALUE_LABEL[cur.value];
+  els.tempoReadout.textContent = state.demoSpeed === "slow"
+    ? "慢速 ♩=" + cur.bpm + "（" + label.zh + "）· 考试速度 ♩=" + exam.bpm +
+      " / Slow ♩=" + cur.bpm + " (" + label.en + ") · Exam tempo ♩=" + exam.bpm
+    : "考试速度 ♩=" + cur.bpm + "（" + label.zh + "）" +
+      " / Exam tempo ♩=" + cur.bpm + " (" + label.en + ")";
+  els.tempoSeg.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.speed === state.demoSpeed ? "true" : "false");
+  });
+}
+
+/* ---------- State ---------- */
+var state = {
+  lang: "zh",        /* UI language */
+  voiceLang: "en",   /* prompt-voice language, independent of UI */
+  mode: "seq",       /* "seq" = sequential (book order) first, "random" = exam spot checks */
+  seqIndex: 0,       /* position in the sequential list */
+  seqDone: {},       /* skillKey -> "perfect" | "done" (best result this round) */
+  showCompletion: false,
+  level: 1, type: "scale", skill: null, seq: [], tonicMidi: 60,
+  idx: 0, mistakes: [], skipped: [], finished: false, counted: false,
+  voice: true, hint: true, demoPlaying: false,
+  demoSpeed: "exam",   /* "exam" = syllabus tempo (default), "slow" = 60% while learning */
+  done: 0, perfect: 0,
+  fb: null,            /* last feedback {key,args,kind} so it re-renders on language switch */
+  verdictWrong: null,  /* null = hidden; otherwise list of wrong spots */
+  inputMode: "mic",    /* "mic" = Mode A microphone (acoustic), "midi" = Mode B MIDI (digital) */
+  heardMode: "idle",   /* idle | listening | demo | hz | midi */
+  heardHz: 0, midiVel: 0,
+  micErrorKey: null, micErrorName: ""
+};
+function t(){ return STR[state.lang]; }
+
+var $ = function(id){ return document.getElementById(id); };
+var els = {
+  introText:$("introText"), uiLangSeg:$("uiLangSeg"), voiceLangSeg:$("voiceLangSeg"),
+  levelPills:$("levelPills"), typeSeg:$("typeSeg"), modeSeg:$("modeSeg"),
+  promptWho:$("promptWho"), promptMain:$("promptMain"), promptSub:$("promptSub"),
+  patternHint:$("patternHint"),
+  skillSelect:$("skillSelect"), pickRow:$("pickRow"),
+  primaryBtn:$("primaryBtn"), speakBtn:$("speakBtn"), demoBtn:$("demoBtn"), voiceBtn:$("voiceBtn"),
+  tempoSeg:$("tempoSeg"), tempoReadout:$("tempoReadout"),
+  seqCard:$("seqCard"), seqTitle:$("seqTitle"), seqCount:$("seqCount"),
+  seqBar:$("seqBar"), seqList:$("seqList"),
+  resetBtn:$("resetBtn"), skipBtn:$("skipBtn"), nextBtn:$("nextBtn"), hintBtn:$("hintBtn"),
+  chipsUp:$("chipsUp"), chipsDown:$("chipsDown"), chipsCadence:$("chipsCadence"),
+  cadenceLabel:$("cadenceLabel"),
+  cadenceBlock:$("cadenceBlock"), feedback:$("feedback"), verdict:$("verdict"),
+  completion:$("completion"), completionText:$("completionText"),
+  completeRandomBtn:$("completeRandomBtn"), completeRestartBtn:$("completeRestartBtn"),
+  statDone:$("statDone"), statPerfect:$("statPerfect"), statProgress:$("statProgress"),
+  heardBox:$("heardBox"), heardNote:$("heardNote"), heardHz:$("heardHz"),
+  micBtn:$("micBtn"), micError:$("micError"), meterBar:$("meterBar"), micHint:$("micHint"),
+  inputSeg:$("inputSeg"), micPanel:$("micPanel"), midiPanel:$("midiPanel"),
+  midiBtn:$("midiBtn"), midiStatus:$("midiStatus"), midiDevices:$("midiDevices"), midiHint:$("midiHint"),
+  keyboard:$("keyboard")
+};
+
+/* ---------- Speech (prompt voice language) ---------- */
+function speak(text, lang){
+  if(!state.voice || !("speechSynthesis" in window)) return;
+  lang = lang || state.voiceLang;
+  try{
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "zh" ? "zh-CN" : "en-US";
+    u.rate = lang === "zh" ? 0.95 : 0.92;
+    var voices = window.speechSynthesis.getVoices();
+    var want = u.lang.toLowerCase(), fallback = null;
+    for(var i = 0; i < voices.length; i++){
+      var vl = (voices[i].lang || "").toLowerCase().replace("_", "-");
+      if(vl === want){ u.voice = voices[i]; fallback = null; break; }
+      if(!fallback && vl.indexOf(want.slice(0, 2)) === 0) fallback = voices[i];
+    }
+    if(fallback) u.voice = fallback;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* speech is a bonus; never break the app */ }
+}
+function announceSkill(){
+  var name = skillName(state.skill, state.level, state.voiceLang);
+  speak(name + (state.voiceLang === "zh" ? "。准备好就可以开始了。" : ". Begin when you are ready."));
+}
+
+/* ---------- Synthesised piano-ish tone ---------- */
+var audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function playTone(midi, dur){
+  var ctx = ensureAudio(); if(!ctx) return;
+  dur = dur || 1.1;
+  var freq = 440 * Math.pow(2, (midi - 69) / 12);
+  var t0 = ctx.currentTime;
+  var gain = ctx.createGain();
+  var filter = ctx.createBiquadFilter();
+  filter.type = "lowpass"; filter.frequency.value = Math.min(5200, freq * 9);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(0.5, t0 + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.28);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  var parts = [[1,1,"triangle"],[2,0.42,"sine"],[3,0.16,"sine"],[4,0.06,"sine"]];
+  parts.forEach(function(p){
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = p[2]; o.frequency.value = freq * p[0]; g.gain.value = p[1];
+    o.connect(g); g.connect(filter); o.start(t0); o.stop(t0 + dur + 0.05);
+  });
+  filter.connect(gain); gain.connect(ctx.destination);
+}
+
+/* ---------- Rendering ---------- */
+function renderLevels(){
+  els.levelPills.innerHTML = "";
+  [1,2,3,4,5,6].forEach(function(lv){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "pill";
+    b.setAttribute("aria-pressed", lv === state.level ? "true" : "false");
+    var hands = state.lang === "zh" ? LEVELS[lv].handsCn : LEVELS[lv].hands;
+    b.innerHTML = '<span class="big">Level ' + lv + '</span><span class="small">' +
+      t().levelSmall(hands) + "</span>";
+    b.addEventListener("click", function(){
+      if(state.level === lv) return;
+      state.level = lv;
+      /* Level 6-only types don't exist at other levels: fall back to scales. */
+      if(!typesForLevel(lv).some(function(x){ return x.id === state.type; }))
+        state.type = "scale";
+      renderLevels(); renderTypes(); refreshPool(true);
+    });
+    els.levelPills.appendChild(b);
+  });
+}
+function currentPool(){ return skillPool(state.level, state.type); }
+function exerciseLabel(){ return t()[state.type + "Main"]; }
+/* Exercise-type buttons for this level (Level 6 shows the full list). */
+function renderTypes(){
+  els.typeSeg.innerHTML = "";
+  typesForLevel(state.level).forEach(function(x){
+    var b = document.createElement("button");
+    b.type = "button"; b.dataset.type = x.id;
+    b.setAttribute("aria-pressed", x.id === state.type ? "true" : "false");
+    var main = document.createElement("span"); main.className = "main";
+    main.textContent = t()[x.id + "Main"];
+    var sub = document.createElement("span"); sub.className = "en sub";
+    sub.textContent = t()[x.id + "Sub"];
+    b.appendChild(main); b.appendChild(sub);
+    b.addEventListener("click", function(){
+      if(state.type === x.id) return;
+      state.type = x.id;
+      renderTypes();
+      refreshPool(true);
+    });
+    els.typeSeg.appendChild(b);
+  });
+}
+function seqDoneCount(pool){
+  var n = 0;
+  pool.forEach(function(s){ if(state.seqDone[skillKey(s)]) n++; });
+  return n;
+}
+/* Rebuild the pick-list for this level+type. reset=true (level/type changed)
+   starts a fresh round: first item in sequential mode, a random pick otherwise.
+   reset=false (language switch) only re-labels, keeping the current skill. */
+function refreshPool(reset){
+  var pool = currentPool();
+  els.skillSelect.innerHTML = "";
+  pool.forEach(function(s){
+    var o = document.createElement("option");
+    o.value = skillKey(s);
+    var primary = skillName(s, state.level, state.lang);
+    var other = skillName(s, state.level, state.lang === "zh" ? "en" : "zh");
+    o.textContent = primary + "（" + other + "）";
+    els.skillSelect.appendChild(o);
+  });
+  if(state.skill) els.skillSelect.value = skillKey(state.skill);
+  if(reset){
+    state.seqDone = {}; state.seqIndex = 0; state.showCompletion = false;
+    if(state.mode === "seq") goSeq(0, true);
+    else pickRandomSkill(true);
+  } else {
+    renderSeqList();
+    renderActionLabels();
+  }
+}
+function renderPrompt(){
+  /* Big line = what the voice says; small line = the other language. */
+  els.promptWho.textContent = state.mode === "seq"
+    ? t().seqWho(state.seqIndex + 1, currentPool().length)
+    : t().examiner;
+  els.promptMain.textContent = skillName(state.skill, state.level, state.voiceLang);
+  els.promptSub.textContent =
+    skillName(state.skill, state.level, state.voiceLang === "zh" ? "en" : "zh") +
+    " · Level " + state.level;
+  els.patternHint.textContent = patternHint(state.skill, state.lang);
+  renderTempo(); /* exam tempo depends on level + exercise type */
+}
+/* Primary/next button labels + which picker is visible, per mode. */
+function renderActionLabels(){
+  var isLast = state.seqIndex >= currentPool().length - 1;
+  var label = state.mode === "random" ? null
+    : (isLast ? t().primaryFinish : t().primaryNext);
+  els.primaryBtn.textContent = state.mode === "random" ? t().random : label;
+  els.nextBtn.textContent = state.mode === "random" ? t().next : label;
+  els.pickRow.classList.toggle("hidden", state.mode === "seq");
+  els.modeSeg.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.mode === state.mode ? "true" : "false");
+  });
+}
+function renderSeqList(){
+  var pool = currentPool();
+  els.seqCard.classList.toggle("hidden", state.mode !== "seq");
+  els.seqTitle.textContent = t().seqListTitle(state.level, exerciseLabel());
+  var done = seqDoneCount(pool);
+  els.seqCount.textContent = t().seqCount(done, pool.length);
+  els.seqBar.style.width = Math.round(done / pool.length * 100) + "%";
+  els.seqList.innerHTML = "";
+  pool.forEach(function(s, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    var result = state.seqDone[skillKey(s)];
+    b.className = "seq-item" + (result ? " done" : "") +
+      (i === state.seqIndex ? " current" : "");
+    b.setAttribute("aria-current", i === state.seqIndex ? "true" : "false");
+    var icon = result === "perfect" ? " ⭐" : (result ? " ✓" : "");
+    b.innerHTML = '<span class="num">' + (i + 1) + "</span>";
+    b.appendChild(document.createTextNode(skillShort(s, state.lang) + icon));
+    b.addEventListener("click", function(){ ensureAudio(); goSeq(i, true); });
+    els.seqList.appendChild(b);
+  });
+}
+function renderCompletion(){
+  var pool = currentPool();
+  var show = state.showCompletion && state.mode === "seq";
+  els.completion.className = "completion" + (show ? " show" : "");
+  if(!show) return;
+  var remaining = pool.length - seqDoneCount(pool);
+  if(remaining === 0) els.completion.className += " all-done";
+  var allPerfect = pool.every(function(s){ return state.seqDone[skillKey(s)] === "perfect"; });
+  els.completionText.textContent = remaining === 0
+    ? t().completionAll(state.level, exerciseLabel(), allPerfect)
+    : t().completionPartial(remaining);
+  els.completeRandomBtn.textContent = t().goRandom;
+  els.completeRestartBtn.textContent = t().restartSeq;
+}
+function setSkill(skill, announce){
+  stopDemo();
+  state.skill = skill;
+  state.seq = buildSequence(skill);
+  var tonicPc = parseTonic(skill.tonic).pc;
+  state.tonicMidi = 53 + ((tonicPc - 5) % 12 + 12) % 12; /* tonic between F3 and E4 */
+  /* Inversion-climbing chords reach well above two octaves (e.g. dominant
+     7th top tone is tonic+41): shift the whole pattern down/up by octaves
+     so demo tones and the on-screen keyboard stay in a sane range. */
+  var minRel = Math.min.apply(null, state.seq.map(function(n){ return n.rel; }));
+  var maxRel = Math.max.apply(null, state.seq.map(function(n){
+    return n.chord ? Math.max.apply(null, n.chordRels) : n.rel;
+  }));
+  while(state.tonicMidi + maxRel > 86) state.tonicMidi -= 12;
+  while(state.tonicMidi + minRel < 45) state.tonicMidi += 12;
+  state.lastChordAt = 0;
+  state.idx = 0; state.finished = false; state.counted = false;
+  state.mistakes = state.seq.map(function(){ return []; });
+  state.skipped = state.seq.map(function(){ return false; });
+  state.verdictWrong = null;
+  state.showCompletion = false;
+  els.skillSelect.value = skillKey(skill);
+  renderPrompt();
+  renderVerdict();
+  renderCompletion();
+  renderSeqList();
+  renderActionLabels();
+  renderChips(); renderKeyboard(); updateProgress();
+  setFeedback("ready", [state.seq[0].name], "");
+  if(announce) announceSkill();
+}
+function pickRandomSkill(announce){
+  var pool = currentPool();
+  var next = pool[Math.floor(Math.random() * pool.length)];
+  if(pool.length > 1 && state.skill && skillKey(next) === skillKey(state.skill)){
+    next = pool[(pool.indexOf(next) + 1) % pool.length];
+  }
+  setSkill(next, announce);
+}
+/* Sequential mode: go to list position i (book order), announcing it. */
+function goSeq(i, announce){
+  var pool = currentPool();
+  state.seqIndex = Math.max(0, Math.min(i, pool.length - 1));
+  setSkill(pool[state.seqIndex], announce);
+}
+function nextSeq(){
+  var pool = currentPool();
+  if(state.seqIndex < pool.length - 1){ goSeq(state.seqIndex + 1, true); return; }
+  /* At the last item: show the round-completion message instead of wrapping. */
+  state.showCompletion = true;
+  renderCompletion();
+  if(seqDoneCount(pool) === pool.length){
+    speak(state.voiceLang === "zh" ? "全部练完了，太棒了！" :
+      "You finished the whole list. Well done!");
+  }
+  els.completion.scrollIntoView({ block:"nearest" });
+}
+function restartSeq(){
+  state.seqDone = {};
+  goSeq(0, true);
+}
+function switchMode(mode){
+  if(state.mode === mode) return;
+  state.mode = mode;
+  if(mode === "seq") goSeq(state.seqIndex, true); /* resume where the list left off */
+  else pickRandomSkill(true);
+}
+function renderChips(){
+  els.chipsUp.innerHTML = ""; els.chipsDown.innerHTML = ""; els.chipsCadence.innerHTML = "";
+  var hasCadence = false;
+  state.seq.forEach(function(note, i){
+    var c = document.createElement("span");
+    c.className = "chip" + (note.chord ? " chord" : "");
+    c.id = "chip-" + i; c.textContent = note.name;
+    if(note.dir === "cadence"){ hasCadence = true; els.chipsCadence.appendChild(c); }
+    else (note.dir === "up" ? els.chipsUp : els.chipsDown).appendChild(c);
+  });
+  els.cadenceBlock.classList.toggle("hidden", !hasCadence);
+  els.cadenceLabel.textContent = state.skill && state.skill.mode === "minor"
+    ? t().cadence.replace("I–V–I", "i–V–i")
+    : t().cadence;
+  refreshChipStates();
+}
+function refreshChipStates(demoIdx){
+  state.seq.forEach(function(note, i){
+    var c = $("chip-" + i); if(!c) return;
+    c.className = "chip" + (note.chord ? " chord" : "");
+    var old = c.querySelector(".miss"); if(old) old.remove();
+    if(state.skipped[i]) c.className += " skipped";
+    else if(i < state.idx) c.className += " done";
+    if(i === state.idx && !state.finished) c.className += " current";
+    if(demoIdx === i) c.className += " demo";
+    if(state.mistakes[i].length){
+      var m = document.createElement("span");
+      m.className = "miss"; m.textContent = "✕" + state.mistakes[i].length;
+      c.appendChild(m);
+    }
+  });
+  markNextKey();
+}
+function updateProgress(){
+  els.statDone.textContent = state.done;
+  els.statPerfect.textContent = state.perfect;
+  els.statProgress.textContent = Math.min(state.idx, state.seq.length) + " / " + state.seq.length;
+}
+function setFeedback(key, args, kind){
+  state.fb = { key:key, args:args || [], kind:kind || "" };
+  renderFeedback();
+}
+function renderFeedback(){
+  if(!state.fb) return;
+  var v = t()[state.fb.key];
+  els.feedback.textContent = typeof v === "function" ? v.apply(null, state.fb.args) : v;
+  els.feedback.className = "feedback" + (state.fb.kind ? " " + state.fb.kind : "");
+}
+function renderVerdict(){
+  if(state.verdictWrong === null){
+    els.verdict.className = "verdict"; els.verdict.innerHTML = "";
+    return;
+  }
+  var wrong = state.verdictWrong, html;
+  if(wrong.length === 0){
+    html = "<h2>" + t().verdictPerfectTitle + "</h2><p>" +
+      t().verdictPerfectBody(skillName(state.skill, state.level, state.lang),
+        state.mode, state.seqIndex >= currentPool().length - 1) + "</p>";
+  } else {
+    html = "<h2>" + t().verdictWrongTitle + "</h2><p>" + t().verdictWrongIntro(wrong.length) +
+      "</p><ul>" + wrong.map(function(w){
+        return "<li>" + (w.skipped
+          ? t().wrongSkipped(w.i, w.name)
+          : t().wrongPlayed(w.i, w.name, w.played.join(state.lang === "zh" ? "、" : ", "))) + "</li>";
+      }).join("") + "</ul><p>" + t().verdictWrongOutro + "</p>";
+  }
+  els.verdict.innerHTML = html;
+  els.verdict.className = "verdict show";
+}
+function renderHeardHz(){
+  if(state.heardMode === "hz") els.heardHz.textContent = t().heardHz(state.heardHz);
+  else if(state.heardMode === "midi") els.heardHz.textContent = t().heardMidi(state.midiVel);
+  else if(state.heardMode === "listening") els.heardHz.textContent = t().heardListening;
+  else if(state.heardMode === "demo") els.heardHz.textContent = t().heardDemo;
+  else if(state.inputMode === "midi")
+    els.heardHz.textContent = midi.status === "connected" ? t().heardMidiReady : t().heardMidiIdle;
+  else els.heardHz.textContent = t().heardIdle;
+}
+function renderMicError(){
+  if(!state.micErrorKey){
+    els.micError.textContent = ""; els.micError.className = "mic-error";
+    return;
+  }
+  var v = t()[state.micErrorKey];
+  els.micError.textContent = typeof v === "function" ? v(state.micErrorName) : v;
+  els.micError.className = "mic-error show";
+}
+
+/* Apply the UI language to every static + dynamic string. */
+function applyLang(){
+  document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+  document.title = t().title;
+  els.introText.innerHTML = t().intro;
+  els.micHint.innerHTML = t().micHint;
+  els.midiHint.innerHTML = t().midiHint;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    el.textContent = t()[el.getAttribute("data-i18n")];
+  });
+  renderTypes();
+  els.modeSeg.querySelectorAll("button").forEach(function(b){
+    var isSeq = b.dataset.mode === "seq";
+    b.querySelector(".main").textContent = isSeq ? t().seqMain : t().randomMain;
+    b.querySelector(".sub").textContent = isSeq ? t().seqSub : t().randomSub;
+  });
+  els.inputSeg.querySelectorAll("button").forEach(function(b){
+    var isMic = b.dataset.input === "mic";
+    b.querySelector(".main").textContent = isMic ? t().micModeMain : t().midiModeMain;
+    b.querySelector(".sub").textContent = isMic ? t().micModeSub : t().midiModeSub;
+  });
+  els.speakBtn.textContent = t().speakAgain;
+  els.demoBtn.textContent = state.demoPlaying ? t().stopDemo : t().demo;
+  els.voiceBtn.textContent = state.voice ? t().voiceOn : t().voiceOff;
+  els.resetBtn.textContent = t().reset;
+  els.skipBtn.textContent = t().skip;
+  els.hintBtn.textContent = state.hint ? t().hintOn : t().hintOff;
+  els.micBtn.textContent = mic.on ? t().micStop : t().micStart;
+  els.uiLangSeg.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.lang === state.lang ? "true" : "false");
+  });
+  els.voiceLangSeg.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.vlang === state.voiceLang ? "true" : "false");
+  });
+  renderLevels();
+  refreshPool(false);
+  renderTempo();
+  if(state.skill){ renderPrompt(); renderChips(); renderKeyboard(); }
+  renderFeedback();
+  renderVerdict();
+  renderCompletion();
+  renderInputMode();
+  renderHeardHz();
+  renderMicError();
+}
+
+/* ---------- Keyboard ---------- */
+var keyEls = {};
+function isBlack(midi){ return [1,3,6,8,10].indexOf(((midi % 12) + 12) % 12) >= 0; }
+function renderKeyboard(){
+  els.keyboard.innerHTML = ""; keyEls = {};
+  /* Cover the pattern's full range (inversion-climbing chords go higher). */
+  var rels = state.seq.map(function(n){ return n.rel; });
+  var start = state.tonicMidi + Math.min.apply(null, rels);
+  var end = state.tonicMidi + Math.max.apply(null, rels);
+  if(end - start < 24) end = start + 24;
+  if(isBlack(start)) start -= 1;
+  if(isBlack(end)) end += 1;
+  var whites = [];
+  var m;
+  for(m = start; m <= end; m++) if(!isBlack(m)) whites.push(m);
+  whites.forEach(function(midi){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "wkey" + (midi % 12 === parseTonic(state.skill.tonic).pc ? " tonic" : "");
+    b.setAttribute("aria-label", t().playNote(pcName(midi % 12)));
+    var lab = document.createElement("span"); lab.className = "lab";
+    lab.textContent = pcName(midi % 12) + (midi % 12 === 0 ? (Math.floor(midi / 12) - 1) : "");
+    b.appendChild(lab);
+    bindKey(b, midi);
+    els.keyboard.appendChild(b);
+    keyEls[midi] = b;
+  });
+  var whiteW = 100 / whites.length;
+  for(m = start; m <= end; m++){
+    if(!isBlack(m)) continue;
+    var whitesBefore = whites.filter(function(w){ return w < m; }).length;
+    var b2 = document.createElement("button");
+    b2.type = "button"; b2.className = "bkey";
+    b2.style.left = "calc(8px + (100% - 16px) * " + (whitesBefore * whiteW / 100) + ")";
+    b2.style.width = "calc((100% - 16px) * " + (whiteW * 0.62 / 100) + ")";
+    b2.setAttribute("aria-label", t().playNote(pcName(m % 12)));
+    bindKey(b2, m);
+    els.keyboard.appendChild(b2);
+    keyEls[m] = b2;
+  }
+  markNextKey();
+}
+function bindKey(el, midi){
+  el.addEventListener("pointerdown", function(ev){
+    ev.preventDefault();
+    pressKeyVisual(midi);
+    playTone(midi);
+    judge(midi % 12, pcName(midi % 12), "keyboard");
+  });
+}
+function pressKeyVisual(midi){
+  var el = keyEls[midi]; if(!el) return;
+  el.classList.add("pressed");
+  setTimeout(function(){ el.classList.remove("pressed"); }, 320);
+}
+function markNextKey(){
+  Object.keys(keyEls).forEach(function(k){ keyEls[k].classList.remove("next"); });
+  if(!state.hint || state.finished || state.idx >= state.seq.length) return;
+  var midi = state.tonicMidi + state.seq[state.idx].rel;
+  if(keyEls[midi]) keyEls[midi].classList.add("next");
+}
+function pcName(pc){
+  return (usesFlats(state.skill) ? FLAT_NAMES : SHARP_NAMES)[pc];
+}
+
+/* ---------- Judging ---------- */
+function judge(pc, heardName, source){
+  if(state.demoPlaying || state.finished || state.idx >= state.seq.length) return;
+  var expected = state.seq[state.idx];
+  /* Solid-chord steps are judged by the lowest note; the other chord tones
+     arrive almost simultaneously (MIDI/keyboard) and must not count as the
+     next step, so ignore input briefly after a chord step is judged. */
+  var now = performance.now();
+  if(now - (state.lastChordAt || 0) < 350) return;
+  flashHeard(heardName, pc === expected.pc);
+  if(pc === expected.pc){
+    if(expected.chord) state.lastChordAt = now;
+    state.idx++;
+    if(state.idx >= state.seq.length){ finish(); }
+    else{
+      setFeedback("correct",
+        [heardName, state.seq[state.idx].name,
+         state.seq[state.idx].dir === "down" && expected.dir === "up"], "good");
+    }
+  } else {
+    state.mistakes[state.idx].push(heardName);
+    setFeedback("wrong", [expected.name, heardName], "bad");
+  }
+  refreshChipStates(); updateProgress();
+}
+function skipNote(){
+  if(state.finished || state.idx >= state.seq.length) return;
+  state.skipped[state.idx] = true;
+  state.idx++;
+  if(state.idx >= state.seq.length) finish();
+  else setFeedback("skippedFb", [state.seq[state.idx].name], "");
+  refreshChipStates(); updateProgress();
+}
+function finish(){
+  state.finished = true;
+  var wrong = [];
+  state.seq.forEach(function(note, i){
+    if(state.skipped[i]) wrong.push({ i:i + 1, name:note.name, skipped:true, played:[] });
+    else if(state.mistakes[i].length)
+      wrong.push({ i:i + 1, name:note.name, skipped:false, played:state.mistakes[i].slice() });
+  });
+  if(!state.counted){
+    state.counted = true; state.done++;
+    if(wrong.length === 0) state.perfect++;
+  }
+  state.verdictWrong = wrong;
+  renderVerdict();
+  if(state.mode === "seq"){
+    /* Tick the checklist, keeping the best result if replayed. */
+    var key = skillKey(state.skill);
+    if(state.seqDone[key] !== "perfect")
+      state.seqDone[key] = wrong.length === 0 ? "perfect" : "done";
+    renderSeqList();
+    var pool = currentPool();
+    if(state.seqIndex >= pool.length - 1 || seqDoneCount(pool) === pool.length){
+      state.showCompletion = true;
+      renderCompletion();
+    }
+  }
+  if(wrong.length === 0){
+    setFeedback("finishPerfectFb", [], "good");
+    speak(state.voiceLang === "zh" ? "太棒了，全部正确！" : "Well done! That was perfect.");
+  } else {
+    setFeedback("finishWrongFb", [wrong.length], "bad");
+    speak(state.voiceLang === "zh" ? "不错，我们把弹错的音再练一遍。" :
+      "Good try. Let's practise those notes again.");
+  }
+  refreshChipStates(); updateProgress();
+}
+function flashHeard(name, ok){
+  els.heardNote.textContent = name;
+  els.heardBox.className = "heard " + (ok ? "hit" : "misshit");
+  setTimeout(function(){ els.heardBox.className = "heard"; }, 650);
+}
+
+/* ---------- Demo playback (exam tempo by default; slow = 60%) ---------- */
+var demoTimer = null;
+function stopDemo(){
+  if(demoTimer){ clearTimeout(demoTimer); demoTimer = null; }
+  if(state.demoPlaying){
+    state.demoPlaying = false;
+    els.demoBtn.textContent = t().demo;
+    if(state.heardMode === "demo"){
+      state.heardMode = mic.on ? "listening" : "idle";
+      renderHeardHz();
+    }
+    refreshChipStates();
+  }
+}
+function playDemo(){
+  if(state.demoPlaying){ stopDemo(); return; }
+  ensureAudio();
+  state.demoPlaying = true;
+  els.demoBtn.textContent = t().stopDemo;
+  setFeedback("demoListen", [], "");
+  var i = 0;
+  function step(){
+    if(!state.demoPlaying) return;
+    if(i >= state.seq.length){
+      stopDemo();
+      setFeedback("demoDone", [state.seq[0].name], "");
+      return;
+    }
+    var note = state.seq[i];
+    /* Ring a little past the next note, like a real piano, but keep fast
+       exam tempos (e.g. sixteenths at ♩=60) from turning to mush. */
+    var intervalMs = demoIntervalMs(note);
+    var dur = Math.max(0.35, Math.min(0.9, intervalMs / 1000 * 2.2));
+    if(note.chord){
+      note.chordRels.forEach(function(rel){
+        playTone(state.tonicMidi + rel, dur);
+        pressKeyVisual(state.tonicMidi + rel);
+      });
+    } else {
+      playTone(state.tonicMidi + note.rel, dur);
+      pressKeyVisual(state.tonicMidi + note.rel);
+    }
+    els.heardNote.textContent = note.name;
+    state.heardMode = "demo";
+    renderHeardHz();
+    refreshChipStates(i);
+    i++;
+    /* Timeout chain (not a fixed interval): each gap follows the current
+       tempo and note value, so switching exam/slow mid-demo takes effect
+       from the next note, and cadence chords get quarter-note spacing. */
+    demoTimer = setTimeout(step, intervalMs);
+  }
+  step();
+}
+
+/* ---------- Microphone pitch detection ---------- */
+var mic = { on:false, stream:null, analyser:null, raf:0, lastTime:0, buf:null,
+            candidateMidi:-1, candidateCount:0, lastRegisteredPc:-1, silenceSince:0,
+            rmsPrev:0, onsetAt:-1e9, lastRegisterAt:-1e9 };
+
+function autoCorrelate(buf, sampleRate){
+  var size = buf.length, rms = 0, i;
+  for(i = 0; i < size; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / size);
+  if(rms < 0.012) return { freq:-1, rms:rms, clarity:0 };
+  var minPeriod = Math.floor(sampleRate / 1600);
+  var maxPeriod = Math.min(Math.floor(sampleRate / 85), size - 2);
+  var bestLag = -1, bestCorr = 0, firstGoodLag = -1;
+  var corrs = new Float32Array(maxPeriod + 2);
+  for(var lag = minPeriod; lag <= maxPeriod; lag++){
+    var sum = 0, e1 = 0, e2 = 0, n = size - lag;
+    for(i = 0; i < n; i++){
+      var a = buf[i], b = buf[i + lag];
+      sum += a * b; e1 += a * a; e2 += b * b;
+    }
+    var corr = sum / Math.sqrt(e1 * e2 + 1e-12);
+    corrs[lag] = corr;
+    if(corr > bestCorr){ bestCorr = corr; bestLag = lag; }
+  }
+  /* Prefer the shortest period that is already very clear (fundamental, not subharmonic). */
+  for(var lag2 = minPeriod + 1; lag2 <= maxPeriod - 1; lag2++){
+    if(corrs[lag2] > 0.92 && corrs[lag2] >= corrs[lag2 - 1] && corrs[lag2] >= corrs[lag2 + 1]){
+      firstGoodLag = lag2; break;
+    }
+  }
+  var useLag = firstGoodLag > 0 ? firstGoodLag : bestLag;
+  var clarity = useLag > 0 ? corrs[useLag] : 0;
+  /* 0.80 floor here; micLoop demands 0.85 unless a fresh onset was heard,
+     when the attack transient legitimately lowers clarity a little. */
+  if(useLag <= 0 || clarity < 0.80) return { freq:-1, rms:rms, clarity:clarity };
+  /* Parabolic interpolation for a steadier frequency estimate. */
+  var shift = 0;
+  if(useLag > minPeriod && useLag < maxPeriod){
+    var y0 = corrs[useLag - 1], y1 = corrs[useLag], y2 = corrs[useLag + 1];
+    var denom = (y0 - 2 * y1 + y2);
+    if(denom !== 0) shift = 0.5 * (y0 - y2) / denom;
+  }
+  return { freq: sampleRate / (useLag + shift), rms:rms, clarity:clarity };
+}
+
+function micLoop(ts){
+  if(!mic.on) return;
+  mic.raf = requestAnimationFrame(micLoop);
+  if(ts - mic.lastTime < 18) return; /* ~50 analyses/sec (was ~22) */
+  mic.lastTime = ts;
+  if(!mic.buf || mic.buf.length !== mic.analyser.fftSize)
+    mic.buf = new Float32Array(mic.analyser.fftSize);
+  mic.analyser.getFloatTimeDomainData(mic.buf);
+  var res = autoCorrelate(mic.buf, audioCtx.sampleRate);
+  els.meterBar.style.width = Math.min(100, Math.round(res.rms * 320)) + "%";
+
+  /* Onset detection: a sharp energy rise = a new hammer strike, even while
+     the previous note is still ringing. It re-arms judging (including a
+     repeat of the same pitch) so faster playing registers note by note. */
+  var onset = res.rms > 0.02 && res.rms > mic.rmsPrev * 1.7 && ts - mic.onsetAt > 80;
+  if(onset){
+    mic.onsetAt = ts;
+    mic.candidateMidi = -1; mic.candidateCount = 0;
+  }
+  mic.rmsPrev = Math.max(res.rms, mic.rmsPrev * 0.82);
+  if(state.demoPlaying) return;
+
+  if(res.freq <= 0){
+    mic.candidateMidi = -1; mic.candidateCount = 0;
+    if(!mic.silenceSince) mic.silenceSince = ts;
+    if(ts - mic.silenceSince > 120) mic.lastRegisteredPc = -1; /* re-arm after a gap */
+    return;
+  }
+  var onsetRecent = ts - mic.onsetAt < 160;
+  if(res.clarity < (onsetRecent ? 0.80 : 0.85)) return;
+  mic.silenceSince = 0;
+  var midiFloat = 69 + 12 * Math.log2(res.freq / 440);
+  var midi = Math.round(midiFloat);
+  if(Math.abs(midiFloat - midi) > 0.42) return; /* between notes: ignore */
+  if(midi < 36 || midi > 96) return;
+  var pc = ((midi % 12) + 12) % 12;
+  els.heardNote.textContent = pcName(pc);
+  state.heardMode = "hz";
+  state.heardHz = Math.round(res.freq);
+  renderHeardHz();
+
+  if(midi === mic.candidateMidi) mic.candidateCount++;
+  else { mic.candidateMidi = midi; mic.candidateCount = 1; }
+
+  /* Stable for 2 frames (~36ms), or 1 very clear frame right after an
+     onset; 90ms refractory between notes keeps one strike from counting
+     twice while still following moderately fast playing. */
+  var stable = mic.candidateCount >= 2 ||
+    (mic.candidateCount >= 1 && onsetRecent && res.clarity > 0.94);
+  var fresh = pc !== mic.lastRegisteredPc || mic.onsetAt > mic.lastRegisterAt;
+  /* Solid-chord steps need a fresh attack, so a ringing chord's other
+     tones can't register as the next chord. */
+  var expected = state.seq[state.idx];
+  var chordOk = !expected || !expected.chord ||
+    (mic.onsetAt > mic.lastRegisterAt && ts - mic.onsetAt < 300);
+  if(stable && fresh && chordOk && ts - mic.lastRegisterAt >= 90){
+    mic.lastRegisteredPc = pc;
+    mic.lastRegisterAt = ts;
+    judge(pc, pcName(pc), "mic");
+  }
+}
+
+function setMicError(key, name){
+  state.micErrorKey = key || null;
+  state.micErrorName = name || "";
+  renderMicError();
+}
+function startMic(){
+  setMicError(null);
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setMicError("micErrUnsupported");
+    return;
+  }
+  ensureAudio();
+  navigator.mediaDevices.getUserMedia({
+    audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }
+  }).then(function(stream){
+    mic.stream = stream;
+    var src = audioCtx.createMediaStreamSource(stream);
+    mic.analyser = audioCtx.createAnalyser();
+    mic.analyser.fftSize = 2048; /* ~46ms window: half the old latency */
+    src.connect(mic.analyser);
+    mic.on = true; mic.lastRegisteredPc = -1; mic.candidateMidi = -1; mic.candidateCount = 0;
+    mic.rmsPrev = 0; mic.onsetAt = -1e9; mic.lastRegisterAt = -1e9; mic.buf = null;
+    els.micBtn.textContent = t().micStop;
+    els.micBtn.className = "btn-mic on";
+    state.heardMode = "listening";
+    renderHeardHz();
+    mic.raf = requestAnimationFrame(micLoop);
+  }).catch(function(err){
+    if(err && (err.name === "NotAllowedError" || err.name === "SecurityError"))
+      setMicError("micErrDenied");
+    else if(err && err.name === "NotFoundError")
+      setMicError("micErrNotFound");
+    else
+      setMicError("micErrGeneric", err && err.name ? err.name : "?");
+  });
+}
+function stopMic(){
+  mic.on = false;
+  if(mic.raf) cancelAnimationFrame(mic.raf);
+  if(mic.stream) mic.stream.getTracks().forEach(function(tr){ tr.stop(); });
+  mic.stream = null;
+  els.micBtn.textContent = t().micStart;
+  els.micBtn.className = "btn-mic";
+  els.meterBar.style.width = "0%";
+  els.heardNote.textContent = "—";
+  state.heardMode = "idle";
+  renderHeardHz();
+}
+
+/* ---------- MIDI input (Mode B: digital piano, zero error) ---------- */
+var midi = { access:null, inputs:[], status:"idle", /* idle|requesting|waiting|connected|unsupported|denied|error */
+             errorName:"", lastPc:-1, lastTime:0 };
+
+function renderMidiStatus(){
+  var kind = "", text = "";
+  if(midi.status === "connected"){ kind = " good"; text = t().midiStatusConnected; }
+  else if(midi.status === "waiting") text = t().midiStatusWaiting;
+  else if(midi.status === "requesting") text = t().midiStatusRequesting;
+  else if(midi.status === "unsupported"){ kind = " bad"; text = t().midiStatusUnsupported; }
+  else if(midi.status === "denied"){ kind = " bad"; text = t().midiStatusDenied; }
+  else if(midi.status === "error"){ kind = " bad"; text = t().midiStatusError(midi.errorName); }
+  els.midiStatus.textContent = text;
+  els.midiStatus.className = "midi-status" + kind;
+  els.midiBtn.textContent =
+    (midi.status === "connected" || midi.status === "waiting") ? t().midiRetry : t().midiConnect;
+  els.midiDevices.innerHTML = "";
+  midi.inputs.forEach(function(input){
+    var item = document.createElement("span");
+    item.className = "device-item";
+    var dot = document.createElement("span"); dot.className = "dot";
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(
+      "🎹 " + (input.name || input.manufacturer || "MIDI device")));
+    els.midiDevices.appendChild(item);
+  });
+}
+function renderInputMode(){
+  els.inputSeg.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.input === state.inputMode ? "true" : "false");
+  });
+  els.micPanel.classList.toggle("hidden", state.inputMode !== "mic");
+  els.midiPanel.classList.toggle("hidden", state.inputMode !== "midi");
+  renderMidiStatus();
+}
+function refreshMidiInputs(){
+  if(!midi.access) return;
+  midi.inputs = [];
+  midi.access.inputs.forEach(function(input){
+    input.onmidimessage = onMidiMessage;
+    midi.inputs.push(input);
+  });
+  midi.status = midi.inputs.length ? "connected" : "waiting";
+  renderMidiStatus();
+  if(state.heardMode === "idle") renderHeardHz();
+}
+function initMidi(){
+  if(!navigator.requestMIDIAccess){
+    midi.status = "unsupported"; midi.inputs = [];
+    renderMidiStatus(); renderHeardHz();
+    return;
+  }
+  if(midi.access){ refreshMidiInputs(); return; }
+  midi.status = "requesting";
+  renderMidiStatus();
+  var request;
+  try{ request = navigator.requestMIDIAccess({ sysex:false }); }
+  catch(err){ request = Promise.reject(err); }
+  request.then(function(access){
+    midi.access = access;
+    access.onstatechange = function(){ refreshMidiInputs(); }; /* plug/unplug, BT reconnect */
+    refreshMidiInputs();
+  }).catch(function(err){
+    midi.inputs = [];
+    if(err && (err.name === "NotAllowedError" || err.name === "SecurityError"))
+      midi.status = "denied";
+    else { midi.status = "error"; midi.errorName = err && err.name ? err.name : "?"; }
+    renderMidiStatus(); renderHeardHz();
+  });
+}
+function onMidiMessage(ev){
+  if(state.inputMode !== "midi" || !ev.data || ev.data.length < 3) return;
+  var cmd = ev.data[0] & 0xf0, note = ev.data[1], velocity = ev.data[2];
+  if(cmd !== 0x90 || velocity === 0) return; /* note-on only; note-off ignored */
+  var pc = ((note % 12) + 12) % 12;
+  var now = performance.now();
+  /* Hands together = same note name an octave apart, near-simultaneous:
+     judge it once, like the microphone path does. */
+  if(pc === midi.lastPc && now - midi.lastTime < 350) return;
+  midi.lastPc = pc; midi.lastTime = now;
+  pressKeyVisual(note);
+  state.heardMode = "midi";
+  state.midiVel = velocity;
+  judge(pc, pcName(pc) + (Math.floor(note / 12) - 1), "midi");
+  renderHeardHz();
+}
+function selectInput(mode){
+  if(state.inputMode === mode) return;
+  state.inputMode = mode;
+  if(mode === "midi" && mic.on) stopMic(); /* one input at a time, no double judging */
+  state.heardMode = mic.on ? "listening" : "idle";
+  els.heardNote.textContent = "—";
+  renderInputMode();
+  renderHeardHz();
+  if(mode === "midi") initMidi();
+}
+
+/* ---------- Wire up controls ---------- */
+els.uiLangSeg.querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(state.lang === b.dataset.lang) return;
+    state.lang = b.dataset.lang;
+    applyLang();
+  });
+});
+els.voiceLangSeg.querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(state.voiceLang === b.dataset.vlang) return;
+    state.voiceLang = b.dataset.vlang;
+    applyLang();          /* updates pressed states + prompt big/small lines */
+    announceSkill();      /* let them hear the new voice right away */
+  });
+});
+/* Type buttons are (re)built by renderTypes(), which wires its own clicks. */
+els.modeSeg.querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){ ensureAudio(); switchMode(b.dataset.mode); });
+});
+function primaryAction(){
+  ensureAudio();
+  if(state.mode === "seq") nextSeq();
+  else pickRandomSkill(true);
+}
+els.primaryBtn.addEventListener("click", primaryAction);
+els.nextBtn.addEventListener("click", primaryAction);
+els.completeRandomBtn.addEventListener("click", function(){
+  ensureAudio(); switchMode("random");
+});
+els.completeRestartBtn.addEventListener("click", function(){
+  ensureAudio(); restartSeq();
+});
+els.speakBtn.addEventListener("click", function(){
+  var was = state.voice; state.voice = true;
+  speak(skillName(state.skill, state.level, state.voiceLang) +
+    (state.voiceLang === "zh" ? "。" : "."));
+  state.voice = was;
+});
+els.demoBtn.addEventListener("click", playDemo);
+els.tempoSeg.querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(state.demoSpeed === b.dataset.speed) return;
+    state.demoSpeed = b.dataset.speed;
+    renderTempo(); /* if a demo is playing, the new speed applies from the next note */
+  });
+});
+els.voiceBtn.addEventListener("click", function(){
+  state.voice = !state.voice;
+  this.textContent = state.voice ? t().voiceOn : t().voiceOff;
+  this.setAttribute("aria-pressed", state.voice ? "true" : "false");
+  if(!state.voice && "speechSynthesis" in window) window.speechSynthesis.cancel();
+});
+els.hintBtn.addEventListener("click", function(){
+  state.hint = !state.hint;
+  this.textContent = state.hint ? t().hintOn : t().hintOff;
+  this.setAttribute("aria-pressed", state.hint ? "true" : "false");
+  markNextKey();
+});
+els.resetBtn.addEventListener("click", function(){ setSkill(state.skill, false); });
+els.skipBtn.addEventListener("click", skipNote);
+els.skillSelect.addEventListener("change", function(){
+  var pool = skillPool(state.level, state.type);
+  for(var i = 0; i < pool.length; i++)
+    if(skillKey(pool[i]) === this.value){ setSkill(pool[i], true); break; }
+});
+els.micBtn.addEventListener("click", function(){ mic.on ? stopMic() : startMic(); });
+els.inputSeg.querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){ ensureAudio(); selectInput(b.dataset.input); });
+});
+els.midiBtn.addEventListener("click", function(){ ensureAudio(); initMidi(); });
+
+/* ---------- Init: Chinese UI, English prompt voice, sequential mode, Level 1 first item ---------- */
+applyLang();
+goSeq(0, false);
+if("speechSynthesis" in window) window.speechSynthesis.getVoices();
+})();
+</script>
+</body>
+</html>
