@@ -447,7 +447,7 @@
 var STR = {
   zh: {
     title: "琴童 Technical 练习",
-    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。随机模式会语音报题，练完一题自动抽下一题并报题，一题接一题往下走。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。示范时键盘会同步高亮每个音并显示指法数字（左手蓝色、右手橙色；双手练习时两只手一起显示），音符条下面也标了左右手指法。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
+    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。两种模式都会语音报题：按顺序每到一题自动报题（再点一次「按顺序练习」可以重听当前题），随机模式练完一题自动抽下一题并报题，一题接一题往下走。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。示范时键盘会同步高亮每个音并显示指法数字（左手蓝色、右手橙色；双手练习时两只手一起显示），音符条下面也标了左右手指法。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
     stepLevel: "选择 Level",
     stepExercise: "选择练习和方式",
     scaleMain: "音阶", scaleSub: "Scales",
@@ -579,7 +579,7 @@ var STR = {
   },
   en: {
     title: "Piano Technical Practice",
-    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Random mode announces each question aloud, and finishing one automatically draws and announces the next, so the spot checks keep coming. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. During the demo the keyboard lights up each note with its fingering number (left hand blue, right hand amber; both hands shown for hands-together exercises), and the note chips below show both hands' fingering too. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
+    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Both modes announce each question aloud: sequential announces every item as you reach it (tap Sequential again to hear the current one again), and in random mode finishing one automatically draws and announces the next, so the spot checks keep coming. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. During the demo the keyboard lights up each note with its fingering number (left hand blue, right hand amber; both hands shown for hands-together exercises), and the note chips below show both hands' fingering too. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
     stepLevel: "Choose a level",
     stepExercise: "Choose exercise and mode",
     scaleMain: "Scales", scaleSub: "音阶",
@@ -1348,10 +1348,16 @@ var els = {
 
 /* ---------- Speech (prompt voice language) ---------- */
 /* Chrome/Android quirks that made announcements silently vanish:
-   - cancel() immediately followed by speak() in the same tick can swallow
-     the new utterance, so when something is already speaking we cancel and
-     defer the new utterance briefly (when idle we speak synchronously, which
-     also keeps the tap's user-activation for browsers that require it);
+   - cancel() immediately followed by speak() can swallow the new utterance
+     (sequential mode hits this constantly: tapping "next" while the praise
+     or previous prompt is still speaking), so when something is already
+     speaking we cancel and defer the new utterance by 250ms — 90ms proved
+     too short on a real phone. When idle we speak synchronously, which also
+     keeps the tap's user-activation for browsers that require it;
+   - even then an utterance can be swallowed: it errors as canceled/
+     interrupted, ends almost instantly without speaking, or never starts
+     while the engine sits idle. All three are detected and retried once
+     (token-guarded, so a superseded utterance or voice-off never retries);
    - an utterance with no surviving reference can be garbage-collected
      mid-speech, so the current one is retained in `liveUtterance`;
    - synthesis can sit in a paused state, so resume() before speaking. */
@@ -1363,10 +1369,18 @@ function cancelSpeech(){
     try{ window.speechSynthesis.cancel(); }catch(e){}
   }
 }
-function speak(text, lang){
-  if(!state.voice || !("speechSynthesis" in window)) return;
+/* force=true speaks even when the voice toggle is off ("hear it again"). */
+function speak(text, lang, force){
+  if((!state.voice && !force) || !("speechSynthesis" in window)) return;
   lang = lang || state.voiceLang;
   var token = ++speechToken;
+  var retried = false;
+  function retry(){
+    if(retried || token !== speechToken) return; /* superseded or voice off */
+    retried = true;
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    setTimeout(utter, 250);
+  }
   function utter(){
     if(token !== speechToken) return; /* superseded or voice turned off */
     try{
@@ -1383,18 +1397,40 @@ function speak(text, lang){
       if(fallback) u.voice = fallback;
       liveUtterance = u;
       speechActive = true;
+      var startedAt = 0, calledAt = 0;
       function done(){ if(liveUtterance === u){ liveUtterance = null; speechActive = false; } }
-      u.onend = done; u.onerror = done;
+      u.onstart = function(){ startedAt = Date.now(); };
+      u.onend = function(){
+        var spokeMs = Date.now() - (startedAt || calledAt || Date.now());
+        done();
+        /* Ended almost instantly = swallowed, not spoken: say it once more.
+           A real prompt takes well over a second, so this can't double-speak
+           a prompt that actually played (even if onstart never fired). */
+        if(spokeMs < 350 && text.length > 12) retry();
+      };
+      u.onerror = function(){ done(); retry(); };
       /* Safety net: onend does not always fire; don't block mic judging forever. */
       setTimeout(done, Math.min(20000, text.length * 220 + 3000));
+      /* Watchdog: never started and the engine is idle = swallowed. If the
+         engine says it is speaking, trust it even if onstart was missed. */
+      setTimeout(function(){
+        if(token !== speechToken || startedAt || liveUtterance !== u) return;
+        try{
+          if(window.speechSynthesis.paused) window.speechSynthesis.resume();
+          if(!window.speechSynthesis.speaking && !window.speechSynthesis.pending){
+            done(); retry();
+          }
+        }catch(e){}
+      }, 1500);
       if(window.speechSynthesis.resume) window.speechSynthesis.resume();
+      calledAt = Date.now();
       window.speechSynthesis.speak(u);
     }catch(e){ speechActive = false; /* speech is a bonus; never break the app */ }
   }
   try{
     if(window.speechSynthesis.speaking || window.speechSynthesis.pending){
       window.speechSynthesis.cancel();
-      setTimeout(utter, 90);
+      setTimeout(utter, 250);
     } else {
       utter();
     }
@@ -1471,7 +1507,7 @@ function renderLevels(){
     b.innerHTML = '<span class="big">Level ' + lv + '</span><span class="small">' +
       levelSublabel(lv) + "</span>";
     b.addEventListener("click", function(){
-      if(state.level === lv) return;
+      if(state.level === lv){ announceSkill(); return; } /* re-tap = hear it again */
       state.level = lv;
       /* Level 6-only types don't exist at other levels: fall back to scales. */
       if(!typesForLevel(lv).some(function(x){ return x.id === state.type; }))
@@ -1496,7 +1532,7 @@ function renderTypes(){
     sub.textContent = t()[x.id + "Sub"];
     b.appendChild(main); b.appendChild(sub);
     b.addEventListener("click", function(){
-      if(state.type === x.id) return;
+      if(state.type === x.id){ announceSkill(); return; } /* re-tap = hear it again */
       state.type = x.id;
       renderLevels(); /* sublabels follow the selected exercise type */
       renderTypes();
@@ -1660,9 +1696,12 @@ function restartSeq(){
 }
 function switchMode(mode){
   if(state.mode === mode){
-    /* Already in random mode: tapping it again draws a fresh question and
-       announces it, instead of doing nothing. */
+    /* Tapping the current mode again must never be silent (the page opens
+       in sequential mode, so this is the first tap many parents make):
+       random draws a fresh question, sequential re-announces the current
+       item without resetting progress. */
     if(mode === "random") pickRandomSkill(true);
+    else announceSkill();
     return;
   }
   state.mode = mode;
@@ -2405,10 +2444,9 @@ els.completeRestartBtn.addEventListener("click", function(){
 });
 els.speakBtn.addEventListener("click", function(){
   cancelAutoNext();
-  var was = state.voice; state.voice = true;
+  /* force: hear it again even if the voice toggle is off. */
   speak(skillName(state.skill, state.level, state.voiceLang) +
-    (state.voiceLang === "zh" ? "。" : "."));
-  state.voice = was;
+    (state.voiceLang === "zh" ? "。" : "."), null, true);
 });
 els.demoBtn.addEventListener("click", playDemo);
 els.demoBtn2.addEventListener("click", playDemo);
@@ -2446,8 +2484,15 @@ els.midiBtn.addEventListener("click", function(){ ensureAudio(); initMidi(); });
 
 /* ---------- Init: Chinese UI, English prompt voice, sequential mode, Level 1 first item ---------- */
 applyLang();
-goSeq(0, false);
-if("speechSynthesis" in window) window.speechSynthesis.getVoices();
+goSeq(0, false); /* no announcement on load: browsers require a tap first */
+if("speechSynthesis" in window){
+  /* Prime the voice list; on Android it often arrives asynchronously and an
+     empty list on the first prompt can mean the wrong/no voice. */
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = function(){
+    window.speechSynthesis.getVoices();
+  };
+}
 })();
 </script>
 </body>
