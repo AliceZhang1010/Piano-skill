@@ -70,6 +70,7 @@
   .pill[aria-pressed="true"] .small{color:var(--primary-ink);opacity:.85}
   .seg{display:flex;gap:10px;flex-wrap:wrap}
   .seg button{flex:1 1 160px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:12px}
+  #typeSeg button{flex:1 1 140px}
   .seg button .en{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}
   .seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
   .seg button[aria-pressed="true"] .en{color:var(--accent-ink);opacity:.8}
@@ -117,10 +118,18 @@
     font-size:clamp(30px,6.4vw,46px);line-height:1.18;
   }
   .prompt .cn{margin:10px 0 0;font-size:16px;color:#c9d6f7}
+  .prompt .pattern-hint{margin:12px 0 0;font-size:14px;line-height:1.65;color:#f5c877;font-weight:600}
   .prompt-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
   .btn-primary{background:var(--accent);color:var(--accent-ink);font-size:17px;padding:12px 24px;border-radius:16px}
   .btn-ghost{background:rgba(255,255,255,.14);color:#f4f7ff;border:1px solid rgba(255,255,255,.35)}
   .btn-ghost[aria-pressed="false"]{opacity:.55}
+  /* Demo tempo: exam tempo by default, slow (60%) while learning */
+  .tempo-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:16px}
+  .tempo-label{font-size:14px;color:#c9d6f7;font-weight:700}
+  .tempo-seg{display:flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+  .tempo-seg button{min-height:40px;border-radius:999px;padding:8px 16px;background:transparent;color:#f4f7ff;font-size:15px}
+  .tempo-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .tempo-readout{margin:0;font-size:16px;font-weight:800;color:#f5c877;line-height:1.5}
   .pick-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
   .pick-row label{font-size:14px;color:#c9d6f7;font-weight:600}
   .pick-row select{
@@ -146,6 +155,7 @@
   .chip.current{border-color:var(--accent);box-shadow:0 0 0 3px rgba(231,154,46,.35)}
   .chip.skipped{background:var(--bad-bg);color:var(--bad);border-color:var(--bad);text-decoration:line-through}
   .chip.demo{background:var(--primary);color:var(--primary-ink)}
+  .chip.chord{font-size:13px;padding:10px 10px;letter-spacing:.01em}
   .chip .miss{
     position:absolute;top:-9px;right:-6px;background:var(--bad);color:#fff;
     font-size:11px;font-family:inherit;font-weight:800;border-radius:999px;padding:1px 6px;line-height:1.5;
@@ -262,10 +272,7 @@
 
   <section class="card" aria-label="Exercise">
     <p class="step-label"><span class="step-num">2</span><span data-i18n="stepExercise"></span></p>
-    <div class="seg" id="typeSeg">
-      <button type="button" data-type="scale" aria-pressed="true"><span class="main"></span><span class="en sub"></span></button>
-      <button type="button" data-type="triad" aria-pressed="false"><span class="main"></span><span class="en sub"></span></button>
-    </div>
+    <div class="seg" id="typeSeg"></div>
     <p class="sub-label" data-i18n="modeLabel"></p>
     <div class="seg" id="modeSeg">
       <button type="button" data-mode="seq" aria-pressed="true"><span class="main"></span><span class="en sub"></span></button>
@@ -277,11 +284,20 @@
     <p class="who" id="promptWho"></p>
     <h1 id="promptMain">C major scale</h1>
     <p class="cn" id="promptSub"></p>
+    <p class="pattern-hint" id="patternHint"></p>
     <div class="prompt-actions">
       <button type="button" class="btn-primary" id="primaryBtn"></button>
       <button type="button" class="btn-ghost" id="speakBtn"></button>
       <button type="button" class="btn-ghost" id="demoBtn"></button>
       <button type="button" class="btn-ghost" id="voiceBtn" aria-pressed="true"></button>
+    </div>
+    <div class="tempo-row">
+      <span class="tempo-label" id="tempoLabel">示范速度 · Demo tempo</span>
+      <div class="tempo-seg" id="tempoSeg" role="group" aria-labelledby="tempoLabel">
+        <button type="button" data-speed="exam" aria-pressed="true">考试速度 Exam tempo</button>
+        <button type="button" data-speed="slow" aria-pressed="false">慢速 Slow</button>
+      </div>
+      <p class="tempo-readout" id="tempoReadout" aria-live="polite"></p>
     </div>
     <div class="pick-row" id="pickRow">
       <label for="skillSelect" data-i18n="pickLabel"></label>
@@ -311,6 +327,10 @@
     <div class="chips" id="chipsUp"></div>
     <p class="dir-label" data-i18n="desc"></p>
     <div class="chips" id="chipsDown"></div>
+    <div id="cadenceBlock" class="hidden">
+      <p class="dir-label" id="cadenceLabel"></p>
+      <div class="chips" id="chipsCadence"></div>
+    </div>
     <div class="feedback" id="feedback" aria-live="polite"></div>
     <div class="verdict" id="verdict"></div>
     <div class="completion" id="completion">
@@ -375,11 +395,26 @@
 var STR = {
   zh: {
     title: "琴童 Technical 练习",
-    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。听报题后慢慢弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
+    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
     stepLevel: "选择 Level",
     stepExercise: "选择练习和方式",
     scaleMain: "音阶", scaleSub: "Scales",
-    triadMain: "分解三和弦", triadSub: "Broken Triads",
+    formulaMain: "Formula Pattern 公式音阶", formulaSub: "Formula Pattern · 同向+反向",
+    chromaticMain: "半音阶", chromaticSub: "Chromatic Scales",
+    triadMain: "分解三和弦", triadSub: "Broken Triads · 原位和转位",
+    dom7Main: "属七和弦（分解）", dom7Sub: "Dominant 7th · Broken",
+    dim7Main: "导音减七和弦（分解）", dim7Sub: "Leading-tone Diminished 7th · Broken",
+    solidMain: "柱式和弦", solidSub: "Solid / Blocked Chords",
+    arpeggioMain: "琶音", arpeggioSub: "Arpeggios · 原位",
+    cadence: "结尾 I–V–I（柱式和弦，App 按最低音判定）",
+    hintScale: "双手（或分手）上行两个八度，再下行回来。",
+    hintFormula: "双手同向上一八度 → 反向分开一八度 → 反向合拢 → 同向下一八度。App 按音高顺序判定。",
+    hintChromatic: "双手一起，半音上行两个八度，再半音下行回来。",
+    hintTriad: "不是琶音：原位 → 第一转位 → 第二转位 → 原位（高八度）……每个位置三个音分解弹，逐个位置上行，再逐个位置下行。",
+    hintTriadCadence: "不是琶音：原位 → 第一转位 → 第二转位 → 原位（高八度）……每个位置三个音分解弹，逐个位置上行，再逐个位置下行，最后 I–V–I 柱式和弦收尾（App 按最低音判定）。",
+    hintBroken7: "原位和三个转位，每个位置四个音分解弹，逐个位置上行两个八度，再逐个位置下行。分手练习。",
+    hintArpeggio: "原位琶音：和弦音连续上行两个八度，再下行回来。分手练习。",
+    hintSolid: "每个位置把整个和弦一起弹（原位和转位逐个上行再下行）。App 只判定每个和弦的最低音，完整和弦对不对请老师把关。",
     modeLabel: "练习方式（先按顺序，练熟了再随机）",
     seqMain: "📖 按顺序练习", seqSub: "Sequential · 按书本顺序一个一个练",
     randomMain: "🎲 随机选题", randomSub: "Random · 像考官抽查，为考试做准备",
@@ -411,7 +446,7 @@ var STR = {
     statDone: "已完成题目",
     statPerfect: "全对题目",
     statProgress: "本题进度",
-    stepPlay: "开始演奏（上行再下行）",
+    stepPlay: "开始演奏（按下面的顺序弹）",
     asc: "上行 ASCENDING ↑",
     desc: "下行 DESCENDING ↓",
     reset: "↺ 本题重来",
@@ -440,12 +475,12 @@ var STR = {
       return "MIDI 连接失败（" + name + "）。可以点下面再试一次，或者改用麦克风模式。";
     },
     midiHint: "用 USB 线把电钢琴连到电脑/平板，或先在系统蓝牙设置里配对蓝牙 MIDI 键盘，再回到这里点连接。连上后按键信号直接判定，双手一起弹也能分清。iPhone / iPad 的网页不支持 MIDI，模式 B 完整体验要等以后的原生 App。",
-    micHint: "把手机/平板放在钢琴旁，<strong>一次弹一个音、慢慢弹</strong>，每个音停稳一小下再弹下一个。双手相隔八度一起弹时音名相同，也能判断。声音只在本机浏览器里分析，不会上传。",
+    micHint: "把手机/平板放在钢琴旁，<strong>一次弹一个音</strong>，每个音弹清楚再弹下一个——现在判定更快，中等速度也能跟上；冲考试速度还是建议 MIDI。双手相隔八度一起弹时音名相同，也能判断。声音只在本机浏览器里分析，不会上传。",
     kbTitle: "🎹 屏幕键盘（没琴时先试这个）",
     hintOn: "提示下一个音：开",
     hintOff: "提示下一个音：关",
     kbHint: "点键盘弹奏，走的是和麦克风、MIDI 完全相同的判断。橙色圆点是下一个该弹的音，练熟了可以关掉提示，模拟考试。",
-    foot: "题库按 RCM（Royal Conservatory of Music）2022 Piano Syllabus 的 Levels 1–6 音阶调性整理：Level 1–2 分手、Level 3–6 双手，均为两个八度；老师若有不同要求，题库可以再调整。原型只判断音高顺序对不对，指法、节奏和音色听不出来，还是要靠老师把关。",
+    foot: "题库按 RCM（Royal Conservatory of Music）2022 Piano Syllabus 整理：Levels 1–6 音阶两个八度（1–2 级分手、3–6 级双手）；分解三和弦按原位和转位逐个位置弹（1–2 级分手一个八度，3 级分手两个八度，4–6 级双手两个八度，5–6 级结尾 I–V–I，小调 i–V–i）；Level 6 另含 formula pattern、半音阶、属七/导音减七分解与柱式和弦、主/属七/减七琶音。柱式和弦 App 只判定最低音。原型只判断音高顺序，指法、节奏和音色还是要靠老师把关。",
     levelSmall: function(hands){ return hands + " · 两个八度"; },
     playNote: function(name){ return "弹 " + name; },
     ready: function(first){ return "准备好了就开始弹：先上行到最高音，再下行回来。第一个音是 " + first + "。"; },
@@ -483,11 +518,26 @@ var STR = {
   },
   en: {
     title: "Piano Technical Practice",
-    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Listen to the prompt, then play slowly — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
+    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
     stepLevel: "Choose a level",
     stepExercise: "Choose exercise and mode",
     scaleMain: "Scales", scaleSub: "音阶",
-    triadMain: "Broken Triads", triadSub: "分解三和弦",
+    formulaMain: "Formula Pattern", formulaSub: "公式音阶 · Parallel + contrary",
+    chromaticMain: "Chromatic Scales", chromaticSub: "半音阶",
+    triadMain: "Broken Triads", triadSub: "分解三和弦 · Root position & inversions",
+    dom7Main: "Dominant 7th (broken)", dom7Sub: "属七和弦（分解）",
+    dim7Main: "Leading-tone Dim. 7th (broken)", dim7Sub: "导音减七和弦（分解）",
+    solidMain: "Solid / Blocked Chords", solidSub: "柱式和弦",
+    arpeggioMain: "Arpeggios", arpeggioSub: "琶音 · Root position",
+    cadence: "ENDING I–V–I (solid chords; judged by lowest note)",
+    hintScale: "Play up two octaves, then back down.",
+    hintFormula: "Hands together up one octave → contrary motion apart one octave → contrary back together → down one octave. Judged by pitch order.",
+    hintChromatic: "Hands together, semitones up two octaves, then back down.",
+    hintTriad: "Not an arpeggio: root position → 1st inversion → 2nd inversion → root position (octave up)… three broken notes per position, climbing position by position, then back down.",
+    hintTriadCadence: "Not an arpeggio: root position → 1st inversion → 2nd inversion → root position (octave up)… three broken notes per position, climbing position by position, then back down, ending with solid I–V–I chords (judged by lowest note).",
+    hintBroken7: "Root position and three inversions, four broken notes per position, climbing two octaves position by position, then back down. Hands separately.",
+    hintArpeggio: "Root-position arpeggio: chord tones in a continuous line up two octaves, then back down. Hands separately.",
+    hintSolid: "Play each position as one solid chord (root position and inversions, up then down). The app judges only the lowest note of each chord — a teacher checks the full chord.",
     modeLabel: "Practice mode (in order first, then random)",
     seqMain: "📖 Sequential practice", seqSub: "按顺序练习 · In book order, one by one",
     randomMain: "🎲 Random questions", randomSub: "随机选题 · Examiner-style spot checks for the exam",
@@ -519,7 +569,7 @@ var STR = {
     statDone: "Questions done",
     statPerfect: "Perfect rounds",
     statProgress: "This question",
-    stepPlay: "Start playing (up, then down)",
+    stepPlay: "Start playing (follow the order below)",
     asc: "ASCENDING ↑",
     desc: "DESCENDING ↓",
     reset: "↺ Restart this one",
@@ -548,12 +598,12 @@ var STR = {
       return "MIDI connection failed (" + name + "). Tap below to try again, or use microphone mode.";
     },
     midiHint: "Connect the digital piano to the computer/tablet with a USB cable, or pair a Bluetooth MIDI keyboard in system Bluetooth settings first, then tap connect here. Once connected, key presses are judged directly — hands together included. Web pages on iPhone / iPad can't use MIDI; the full Mode B experience will come with the future native app.",
-    micHint: "Put the phone/tablet beside the piano and <strong>play one note at a time, slowly</strong>, letting each note settle before the next. Hands an octave apart share note names, so that works too. Audio is analysed only in this browser — nothing is uploaded.",
+    micHint: "Put the phone/tablet beside the piano and <strong>play one note at a time</strong>, each note clear before the next — judging is faster now and keeps up at moderate speeds; for full exam speed, MIDI is still best. Hands an octave apart share note names, so that works too. Audio is analysed only in this browser — nothing is uploaded.",
     kbTitle: "🎹 On-screen keyboard (try this without a piano)",
     hintOn: "Next-note hint: On",
     hintOff: "Next-note hint: Off",
     kbHint: "Tap the keys to play — judging is exactly the same as with the microphone or MIDI. The orange dot marks the next note; turn the hint off to simulate the exam.",
-    foot: "Questions follow the keys in the RCM (Royal Conservatory of Music) 2022 Piano Syllabus, Levels 1–6: hands separately at Levels 1–2, hands together at Levels 3–6, two octaves throughout. This prototype only judges pitch order — fingering, rhythm and tone still need a teacher's ear.",
+    foot: "Questions follow the RCM (Royal Conservatory of Music) 2022 Piano Syllabus: two-octave scales at Levels 1–6 (hands separately at Levels 1–2, hands together at Levels 3–6); broken triads in root position and inversions, position by position (one octave hands separately at Levels 1–2, two octaves hands separately at Level 3, two octaves hands together at Levels 4–6, ending I–V–I, i–V–i in minor, at Levels 5–6); Level 6 also includes formula pattern, chromatic scales, broken/solid dominant-7th and leading-tone diminished-7th chords, and tonic/dominant-7th/diminished-7th arpeggios. Solid chords are judged by their lowest note only. This prototype only judges pitch order — fingering, rhythm and tone still need a teacher's ear.",
     levelSmall: function(hands){ return hands + " · two octaves"; },
     playNote: function(name){ return "Play " + name; },
     ready: function(first){ return "Start when ready: play up to the top note, then back down. First note: " + first + "."; },
@@ -593,13 +643,62 @@ var STR = {
 
 /* ---------- Music data: RCM Levels 1-6 (2022 syllabus keys) ---------- */
 var LEVELS = {
-  1:{ major:["C","G","F"],          minor:["A","E","D"], minorForms:["natural","harmonic"], hands:"hands separately", handsCn:"分手" },
-  2:{ major:["G","F","B♭"],         minor:["E","D","G"], minorForms:["harmonic","melodic"], hands:"hands separately", handsCn:"分手" },
-  3:{ major:["D","F","B♭"],         minor:["B","D","G"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手" },
-  4:{ major:["D","A","B♭","E♭"],    minor:["B","G","C"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手" },
-  5:{ major:["A","E","F","A♭"],     minor:["A","E","F"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手" },
-  6:{ major:["G","E","B","D♭"],     minor:["G","E","B","C♯"], minorForms:["harmonic","melodic"], hands:"hands together", handsCn:"双手" }
+  1:{ major:["C","G","F"],          minor:["A","E","D"], minorForms:["natural","harmonic"], hands:"hands separately", handsCn:"分手",
+      triadHands:"hands separately", triadHandsCn:"分手", triadOctaves:1 },
+  2:{ major:["G","F","B♭"],         minor:["E","D","G"], minorForms:["harmonic","melodic"], hands:"hands separately", handsCn:"分手",
+      triadHands:"hands separately", triadHandsCn:"分手", triadOctaves:1 },
+  3:{ major:["D","F","B♭"],         minor:["B","D","G"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手",
+      triadHands:"hands separately", triadHandsCn:"分手", triadOctaves:2 },
+  4:{ major:["D","A","B♭","E♭"],    minor:["B","G","C"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手",
+      triadHands:"hands together", triadHandsCn:"双手", triadOctaves:2 },
+  5:{ major:["A","E","F","A♭"],     minor:["A","E","F"], minorForms:["harmonic","melodic"], hands:"hands together",   handsCn:"双手",
+      triadHands:"hands together", triadHandsCn:"双手", triadOctaves:2 },
+  6:{ major:["G","E","B","D♭"],     minor:["G","E","B","C♯"], minorForms:["harmonic","melodic"], hands:"hands together", handsCn:"双手",
+      triadHands:"hands together", triadHandsCn:"双手", triadOctaves:2 }
 };
+/* Exercise types in syllabus order; the extra Level 6 types follow the
+   Level 6 Technical Requirements table (formula pattern, chromatic,
+   dominant-7th / leading-tone diminished-7th chords, arpeggios). */
+var TYPES = [
+  { id:"scale",     levels:[1,2,3,4,5,6] },
+  { id:"formula",   levels:[6] },
+  { id:"chromatic", levels:[6] },
+  { id:"triad",     levels:[1,2,3,4,5,6] },
+  { id:"dom7",      levels:[6] },
+  { id:"dim7",      levels:[6] },
+  { id:"solid",     levels:[6] },
+  { id:"arpeggio",  levels:[6] }
+];
+function typesForLevel(level){
+  return TYPES.filter(function(x){ return x.levels.indexOf(level) >= 0; });
+}
+/* Exam tempos from the RCM syllabus Technical Requirements tables:
+   metronome mark (quarter-note bpm) + note value played at that mark.
+   per = notes per beat (quarter 1, eighth 2, triplet 3, sixteenth 4), so
+   the interval between demo notes is 60 / bpm / per seconds. Level 6 solid
+   tonic triads are quarter notes at ♩=80; solid dominant/diminished 7ths
+   are quarter notes at ♩=72 (see examTempo). */
+var EXAM_TEMPOS = {
+  1:{ scale:{bpm:69, per:2, value:"eighth"},    triad:{bpm:50, per:3, value:"triplet"} },
+  2:{ scale:{bpm:80, per:2, value:"eighth"},    triad:{bpm:60, per:3, value:"triplet"} },
+  3:{ scale:{bpm:80, per:2, value:"eighth"},    triad:{bpm:69, per:3, value:"triplet"} },
+  4:{ scale:{bpm:92, per:2, value:"eighth"},    triad:{bpm:60, per:3, value:"triplet"},
+      arpeggio:{bpm:72, per:2, value:"eighth"} },
+  5:{ scale:{bpm:104, per:2, value:"eighth"},   triad:{bpm:66, per:3, value:"triplet"},
+      dom7:{bpm:72, per:2, value:"eighth"},     arpeggio:{bpm:80, per:2, value:"eighth"} },
+  6:{ scale:{bpm:60, per:4, value:"sixteenth"}, formula:{bpm:60, per:4, value:"sixteenth"},
+      chromatic:{bpm:60, per:4, value:"sixteenth"},
+      triad:{bpm:80, per:3, value:"triplet"},
+      dom7:{bpm:88, per:2, value:"eighth"},     dim7:{bpm:88, per:2, value:"eighth"},
+      solid:{bpm:72, per:1, value:"quarter"},   arpeggio:{bpm:92, per:2, value:"eighth"} }
+};
+var NOTE_VALUE_LABEL = {
+  quarter:  { zh:"四分音符",   en:"quarter notes" },
+  eighth:   { zh:"八分音符",   en:"eighth notes" },
+  triplet:  { zh:"三连音",     en:"triplets" },
+  sixteenth:{ zh:"十六分音符", en:"sixteenth notes" }
+};
+var SLOW_FACTOR = 0.6; /* slow demo = 60% of exam speed, for learning first */
 var LETTERS = ["C","D","E","F","G","A","B"];
 var NATURAL_PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 var SHARP_NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
@@ -631,95 +730,343 @@ function spellNote(tonic, degree, semitone){
   return letter + acc;
 }
 
-/* Build the expected note sequence for a skill. */
+/* ---------- Note-sequence builders ----------
+   Every judged step is {name, pc, rel, dir} where rel = semitones above the
+   key tonic (for keyboard/demo) and dir = "up" | "down" | "cadence" (chip
+   rows). Solid-chord steps add chord:true and chordRels (all chord tones);
+   they are judged by their lowest note only. */
+function makeNote(tonic, degree, semitone, dir){
+  return {
+    name: spellNote(tonic, degree, semitone),
+    pc: ((tonic.pc + semitone) % 12 + 12) % 12,
+    rel: semitone,
+    dir: dir
+  };
+}
+function scaleNotes(skill, tonic){
+  var asc, desc, notes = [], d;
+  if(skill.mode === "major"){ asc = [0,2,4,5,7,9,11]; desc = asc; }
+  else if(skill.form === "natural"){ asc = [0,2,3,5,7,8,10]; desc = asc; }
+  else if(skill.form === "harmonic"){ asc = [0,2,3,5,7,8,11]; desc = asc; }
+  else { asc = [0,2,3,5,7,9,11]; desc = [0,2,3,5,7,8,10]; } /* melodic: raised 6th/7th up, natural down */
+  for(d = 0; d <= 14; d++)
+    notes.push(makeNote(tonic, d, d === 14 ? 24 : asc[d % 7] + 12 * Math.floor(d / 7), "up"));
+  for(d = 13; d >= 0; d--)
+    notes.push(makeNote(tonic, d, desc[d % 7] + 12 * Math.floor(d / 7), "down"));
+  return notes;
+}
+/* Chromatic spelling: sharps ascending, flats descending (the two Level 6
+   starting notes, E and D-flat, spelled out in full). */
+var CHROMATIC = {
+  "E": {
+    up:   ["E","F","F♯","G","G♯","A","A♯","B","C","C♯","D","D♯","E",
+           "F","F♯","G","G♯","A","A♯","B","C","C♯","D","D♯","E"],
+    down: ["E♭","D","D♭","C","B","B♭","A","A♭","G","G♭","F","E",
+           "E♭","D","D♭","C","B","B♭","A","A♭","G","G♭","F","E"]
+  },
+  "D♭": {
+    up:   ["D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B","C","D♭",
+           "D","E♭","E","F","G♭","G","A♭","A","B♭","B","C","D♭"],
+    down: ["C","B","B♭","A","A♭","G","G♭","F","E","E♭","D","D♭",
+           "C","B","B♭","A","A♭","G","G♭","F","E","E♭","D","D♭"]
+  }
+};
+function chromaticNotes(skill, tonic){
+  var spec = CHROMATIC[skill.tonic], notes = [], i;
+  for(i = 0; i < spec.up.length; i++)
+    notes.push({ name:spec.up[i], pc:(tonic.pc + i) % 12, rel:i, dir:"up" });
+  for(i = 0; i < spec.down.length; i++)
+    notes.push({ name:spec.down[i], pc:((tonic.pc + 23 - i) % 12 + 12) % 12, rel:23 - i, dir:"down" });
+  return notes;
+}
+/* Chord tones as {deg, semi} relative to the KEY tonic, so spellNote gives
+   correct letter names (e.g. leading-tone dim.7 in C♯ minor: B♯–D♯–F♯–A;
+   dominant 7th in D♭ major: A♭–C–E♭–G♭). */
+function chordTones(skill){
+  var kind = skill.type === "dom7" ? "dom7"
+    : skill.type === "dim7" ? "dim7"
+    : (skill.sub || "tonic");
+  if(kind === "dom7")
+    return [{deg:4,semi:7},{deg:6,semi:11},{deg:8,semi:14},{deg:10,semi:17}];
+  if(kind === "dim7")
+    return [{deg:6,semi:11},{deg:8,semi:14},{deg:10,semi:17},{deg:12,semi:20}];
+  var third = skill.mode === "major" ? 4 : 3;
+  return [{deg:0,semi:0},{deg:2,semi:third},{deg:4,semi:7}];
+}
+/* Position k of a chord (k=0 root position, then each inversion, wrapping
+   into the next octave): tones rotated so tone k mod n is at the bottom. */
+function chordPosition(tones, k){
+  var n = tones.length, out = [], j;
+  for(j = 0; j < n; j++){
+    var idx = k + j, tone = tones[idx % n], oct = Math.floor(idx / n);
+    out.push({ deg:tone.deg + 7 * oct, semi:tone.semi + 12 * oct });
+  }
+  return out;
+}
+function chordStep(tonic, position, dir){
+  var names = position.map(function(p){ return spellNote(tonic, p.deg, p.semi); });
+  return {
+    name: names.join("–"),
+    pc: ((tonic.pc + position[0].semi) % 12 + 12) % 12,
+    rel: position[0].semi,
+    dir: dir,
+    chord: true,
+    chordRels: position.map(function(p){ return p.semi; })
+  };
+}
+/* I–V–I (i–V–i in minor) solid-chord cadence ending tonic triads. */
+function cadenceSteps(skill, tonic){
+  var third = skill.mode === "major" ? 4 : 3;
+  var I = [{deg:0,semi:0},{deg:2,semi:third},{deg:4,semi:7}];
+  var V = [{deg:4,semi:7},{deg:6,semi:11},{deg:8,semi:14}]; /* major V in both modes */
+  return [chordStep(tonic, I, "cadence"), chordStep(tonic, V, "cadence"),
+          chordStep(tonic, I, "cadence")];
+}
+/* Broken chord (triad / dominant 7th / diminished 7th): NOT an arpeggio.
+   Each position is played broken bottom-to-top, climbing position by
+   position (root → 1st inv. → 2nd inv. → root an octave up → …) until the
+   bottom note has travelled the full range, then each position is played
+   broken top-to-bottom on the way back down. */
+function brokenChordNotes(skill, tonic){
+  var tones = chordTones(skill), n = tones.length;
+  var top = n * skill.octaves, notes = [], k, j;
+  for(k = 0; k <= top; k++){
+    var pos = chordPosition(tones, k);
+    for(j = 0; j < n; j++) notes.push(makeNote(tonic, pos[j].deg, pos[j].semi, "up"));
+  }
+  for(k = top - 1; k >= 0; k--){
+    var dpos = chordPosition(tones, k);
+    for(j = n - 1; j >= 0; j--) notes.push(makeNote(tonic, dpos[j].deg, dpos[j].semi, "down"));
+  }
+  if(skill.cadence) notes = notes.concat(cadenceSteps(skill, tonic));
+  return notes;
+}
+/* Solid/blocked chords: same positions as broken, one judged step per
+   chord (lowest note), ending with the cadence for tonic triads. */
+function solidChordNotes(skill, tonic){
+  var tones = chordTones(skill), n = tones.length;
+  var top = n * skill.octaves, notes = [], k;
+  for(k = 0; k <= top; k++) notes.push(chordStep(tonic, chordPosition(tones, k), "up"));
+  for(k = top - 1; k >= 0; k--) notes.push(chordStep(tonic, chordPosition(tones, k), "down"));
+  if(skill.cadence) notes = notes.concat(cadenceSteps(skill, tonic));
+  return notes;
+}
+/* Arpeggio: root position only, chord tones in one continuous line up two
+   octaves and back down (this is what the old "broken triad" wrongly did). */
+function arpeggioNotes(skill, tonic){
+  var tones = chordTones(skill), asc = [], oct, j;
+  for(oct = 0; oct < 2; oct++)
+    for(j = 0; j < tones.length; j++)
+      asc.push({ deg:tones[j].deg + 7 * oct, semi:tones[j].semi + 12 * oct });
+  asc.push({ deg:tones[0].deg + 14, semi:tones[0].semi + 24 });
+  var notes = asc.map(function(p){ return makeNote(tonic, p.deg, p.semi, "up"); });
+  for(j = asc.length - 2; j >= 0; j--)
+    notes.push(makeNote(tonic, asc[j].deg, asc[j].semi, "down"));
+  return notes;
+}
 function buildSequence(skill){
   var tonic = parseTonic(skill.tonic);
-  var notes = [];
-  function push(degree, semitone, dir){
-    notes.push({
-      name: spellNote(tonic, degree, semitone),
-      pc: (tonic.pc + semitone) % 12,
-      rel: semitone,
-      dir: dir
-    });
-  }
-  if(skill.type === "scale"){
-    var asc, desc;
-    if(skill.mode === "major"){ asc = [0,2,4,5,7,9,11]; desc = asc; }
-    else if(skill.form === "natural"){ asc = [0,2,3,5,7,8,10]; desc = asc; }
-    else if(skill.form === "harmonic"){ asc = [0,2,3,5,7,8,11]; desc = asc; }
-    else { asc = [0,2,3,5,7,9,11]; desc = [0,2,3,5,7,8,10]; } /* melodic */
-    var d;
-    for(d = 0; d <= 14; d++){
-      var oct = Math.floor(d / 7), step = d % 7;
-      push(d, d === 14 ? 24 : asc[step] + 12 * oct, "up");
-    }
-    for(d = 13; d >= 0; d--){
-      var oct2 = Math.floor(d / 7), step2 = d % 7;
-      push(d, desc[step2] + 12 * oct2, "down");
-    }
-  } else { /* broken triad: root-3rd-5th across two octaves */
-    var third = skill.mode === "major" ? 4 : 3;
-    var degs = [0,2,4,7,9,11,14];
-    var semis = [0,third,7,12,12+third,19,24];
-    var i;
-    for(i = 0; i < degs.length; i++) push(degs[i], semis[i], "up");
-    for(i = degs.length - 2; i >= 0; i--) push(degs[i], semis[i], "down");
-  }
-  return notes;
+  if(skill.type === "scale" || skill.type === "formula") return scaleNotes(skill, tonic);
+  if(skill.type === "chromatic") return chromaticNotes(skill, tonic);
+  if(skill.type === "arpeggio") return arpeggioNotes(skill, tonic);
+  if(skill.type === "solid") return solidChordNotes(skill, tonic);
+  return brokenChordNotes(skill, tonic); /* triad, dom7, dim7 */
 }
 
 function skillPool(level, type){
   var L = LEVELS[level], pool = [], i, j;
+  function add(tonic, mode, form, sub, hands, handsCn, octaves, cadence){
+    pool.push({ tonic:tonic, mode:mode, form:form || null, type:type, sub:sub || null,
+                hands:hands, handsCn:handsCn, octaves:octaves, cadence:!!cadence });
+  }
   if(type === "scale"){
-    for(i = 0; i < L.major.length; i++)
-      pool.push({ tonic:L.major[i], mode:"major", form:null, type:type });
+    for(i = 0; i < L.major.length; i++) add(L.major[i], "major", null, null, L.hands, L.handsCn, 2);
     for(i = 0; i < L.minor.length; i++)
       for(j = 0; j < L.minorForms.length; j++)
-        pool.push({ tonic:L.minor[i], mode:"minor", form:L.minorForms[j], type:type });
-  } else {
+        add(L.minor[i], "minor", L.minorForms[j], null, L.hands, L.handsCn, 2);
+  } else if(type === "formula"){
+    add("E", "major", null, null, "hands together", "双手", 2);
+    add("E", "minor", "harmonic", null, "hands together", "双手", 2);
+  } else if(type === "chromatic"){
+    add("E", "major", null, null, "hands together", "双手", 2);
+    add("D♭", "major", null, null, "hands together", "双手", 2);
+  } else if(type === "triad"){
+    var cad = level >= 5; /* I–V–I ending from Level 5 */
     for(i = 0; i < L.major.length; i++)
-      pool.push({ tonic:L.major[i], mode:"major", form:null, type:type });
+      add(L.major[i], "major", null, null, L.triadHands, L.triadHandsCn, L.triadOctaves, cad);
     for(i = 0; i < L.minor.length; i++)
-      pool.push({ tonic:L.minor[i], mode:"minor", form:null, type:type });
+      add(L.minor[i], "minor", null, null, L.triadHands, L.triadHandsCn, L.triadOctaves, cad);
+  } else if(type === "dom7"){
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, null, "hands separately", "分手", 2);
+  } else if(type === "dim7"){
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, null, "hands separately", "分手", 2);
+  } else if(type === "solid" || type === "arpeggio"){
+    var solid = type === "solid";
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, "tonic",
+          solid ? "hands together" : "hands separately", solid ? "双手" : "分手", 2, solid);
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, "tonic",
+          solid ? "hands together" : "hands separately", solid ? "双手" : "分手", 2, solid);
+    for(i = 0; i < L.major.length; i++)
+      add(L.major[i], "major", null, "dom7", "hands separately", "分手", 2);
+    for(i = 0; i < L.minor.length; i++)
+      add(L.minor[i], "minor", null, "dim7", "hands separately", "分手", 2);
   }
   return pool;
 }
-function skillKey(s){ return s.tonic + "|" + s.mode + "|" + (s.form || "") + "|" + s.type; }
-function skillEnglish(s, level){
-  var L = LEVELS[level], name = tonicSpeechEn(s.tonic) + " ";
-  if(s.type === "scale"){
-    if(s.mode === "major") name += "major scale";
-    else name += s.form + " minor scale";
-  } else {
-    name += s.mode + " broken triad";
-  }
-  return name + ", two octaves, " + L.hands;
+function skillKey(s){
+  return s.tonic + "|" + s.mode + "|" + (s.form || "") + "|" + s.type + "|" + (s.sub || "");
 }
-function skillChinese(s, level){
-  var L = LEVELS[level], name = tonicSpeechCn(s.tonic);
-  if(s.mode === "major") name += "大调";
-  else name += (s.type === "scale" && s.form ? FORM_CN[s.form] : "") + "小调";
-  name += s.type === "scale" ? "音阶" : "分解三和弦";
-  return name + "，两个八度，" + L.handsCn + "练习";
+function skillEnglish(s){
+  var key = tonicSpeechEn(s.tonic) + " " + s.mode;
+  var range = ", " + (s.octaves === 1 ? "one octave" : "two octaves") + ", " + s.hands;
+  var inv = ", root position and inversions";
+  switch(s.type){
+    case "scale":
+      return tonicSpeechEn(s.tonic) + " " +
+        (s.mode === "major" ? "major" : s.form + " minor") + " scale" + range;
+    case "formula":
+      return tonicSpeechEn(s.tonic) + " " +
+        (s.mode === "major" ? "major" : "harmonic minor") + " formula pattern" + range;
+    case "chromatic":
+      return "Chromatic scale starting on " + tonicSpeechEn(s.tonic) + range;
+    case "triad":
+      return key + " broken triad" + inv + range +
+        (s.cadence ? ", ending with a one–five–one progression" : "");
+    case "dom7":
+      return "Dominant seventh chord in " + key + ", broken" + inv + range;
+    case "dim7":
+      return "Leading-tone diminished seventh chord in " + key + ", broken" + inv + range;
+    case "solid":
+      if(s.sub === "dom7") return "Dominant seventh chord in " + key + ", solid" + inv + range;
+      if(s.sub === "dim7") return "Leading-tone diminished seventh chord in " + key + ", solid" + inv + range;
+      return key + " solid triad" + inv + range + ", ending with a one–five–one progression";
+    case "arpeggio":
+      if(s.sub === "dom7") return "Dominant seventh arpeggio in " + key + ", root position" + range;
+      if(s.sub === "dim7") return "Leading-tone diminished seventh arpeggio in " + key + ", root position" + range;
+      return key + " tonic arpeggio, root position" + range;
+  }
+  return key + range;
+}
+function skillChinese(s){
+  var key = tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "小调");
+  var range = "，" + (s.octaves === 1 ? "一个八度" : "两个八度") + "，" + s.handsCn + "练习";
+  switch(s.type){
+    case "scale":
+      return tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调"
+        : FORM_CN[s.form] + "小调") + "音阶" + range;
+    case "formula":
+      return tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "和声小调") +
+        "公式音阶（formula pattern）" + range;
+    case "chromatic":
+      return "从" + tonicSpeechCn(s.tonic) + "开始的半音阶" + range;
+    case "triad":
+      return key + "分解三和弦，原位和转位" + range +
+        (s.cadence ? "，最后 " + (s.mode === "minor" ? "i–V–i" : "I–V–I") + " 收尾" : "");
+    case "dom7":
+      return key + "属七和弦，分解，原位和转位" + range;
+    case "dim7":
+      return key + "导音减七和弦，分解，原位和转位" + range;
+    case "solid":
+      if(s.sub === "dom7") return key + "属七和弦，柱式，原位和转位" + range;
+      if(s.sub === "dim7") return key + "导音减七和弦，柱式，原位和转位" + range;
+      return key + "柱式三和弦，原位和转位" + range + "，最后 " + (s.mode === "minor" ? "i–V–i" : "I–V–I") + " 收尾";
+    case "arpeggio":
+      if(s.sub === "dom7") return key + "属七琶音，原位" + range;
+      if(s.sub === "dim7") return key + "导音减七琶音，原位" + range;
+      return key + "主和弦琶音，原位" + range;
+  }
+  return key + range;
 }
 function skillName(s, level, lang){
-  return lang === "zh" ? skillChinese(s, level) : skillEnglish(s, level);
+  return lang === "zh" ? skillChinese(s) : skillEnglish(s);
 }
 /* Short label for the sequential checklist (exercise type is already chosen). */
 function skillShort(s, lang){
   if(lang === "zh"){
-    return tonicSpeechCn(s.tonic) + (s.mode === "major"
-      ? "大调"
-      : (s.type === "scale" && s.form ? FORM_CN[s.form] : "") + "小调");
+    var key = tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "小调");
+    if(s.type === "scale" && s.mode === "minor")
+      return tonicSpeechCn(s.tonic) + FORM_CN[s.form] + "小调";
+    if(s.type === "formula")
+      return tonicSpeechCn(s.tonic) + (s.mode === "major" ? "大调" : "和声小调") + "公式";
+    if(s.type === "chromatic") return tonicSpeechCn(s.tonic) + "半音阶";
+    if(s.sub === "dom7") return key + "属七";
+    if(s.sub === "dim7") return key + "减七";
+    if(s.sub === "tonic") return key + "主和弦";
+    return key;
   }
-  return tonicSpeechEn(s.tonic) + " " + (s.mode === "major"
-    ? "major"
-    : (s.type === "scale" && s.form ? s.form + " " : "") + "minor");
+  var keyEn = tonicSpeechEn(s.tonic) + " " + s.mode;
+  if(s.type === "scale" && s.mode === "minor")
+    return tonicSpeechEn(s.tonic) + " " + s.form + " minor";
+  if(s.type === "formula")
+    return tonicSpeechEn(s.tonic) + " " + (s.mode === "major" ? "major" : "harmonic minor") + " formula";
+  if(s.type === "chromatic") return "Chromatic on " + tonicSpeechEn(s.tonic);
+  if(s.sub === "dom7") return keyEn + " dom. 7th";
+  if(s.sub === "dim7") return keyEn + " dim. 7th";
+  if(s.sub === "tonic") return keyEn + " tonic";
+  return keyEn;
+}
+function patternHint(s, lang){
+  var str = STR[lang];
+  if(s.type === "scale") return str.hintScale;
+  if(s.type === "formula") return str.hintFormula;
+  if(s.type === "chromatic") return str.hintChromatic;
+  if(s.type === "triad"){
+    if(!s.cadence) return str.hintTriad;
+    return s.mode === "minor"
+      ? str.hintTriadCadence.replace("I–V–I", "i–V–i")
+      : str.hintTriadCadence;
+  }
+  if(s.type === "dom7" || s.type === "dim7") return str.hintBroken7;
+  if(s.type === "arpeggio") return str.hintArpeggio;
+  return str.hintSolid;
 }
 function usesFlats(s){
   return s.tonic.indexOf("♭") >= 0 || s.tonic === "F" ||
     (s.mode === "minor" && (s.tonic === "D" || s.tonic === "G" || s.tonic === "C" || s.tonic === "F"));
+}
+
+/* ---------- Demo tempo (exam by default, slow option for learning) ---------- */
+function examTempo(){
+  var table = EXAM_TEMPOS[state.level] || {};
+  var type = state.skill ? state.skill.type : state.type;
+  var tempo = table[type] || table.scale || { bpm:60, per:2, value:"eighth" };
+  /* Level 6 solid tonic triads: quarter notes at ♩=80 (the ♩=72 in the
+     table is for solid dominant/diminished 7ths). */
+  if(type === "solid" && state.skill && state.skill.sub === "tonic")
+    tempo = { bpm:80, per:1, value:"quarter" };
+  return tempo;
+}
+/* Tempo the demo actually plays at: exam mark, or 60% of it when slow is
+   chosen. The slow bpm is rounded and playback uses that same rounded
+   value, so the displayed ♩ is exactly what is heard. */
+function currentTempo(){
+  var exam = examTempo();
+  if(state.demoSpeed !== "slow") return exam;
+  return { bpm:Math.round(exam.bpm * SLOW_FACTOR), per:exam.per, value:exam.value };
+}
+/* Milliseconds until the next demo note after `note`: broken/scale notes
+   follow the note value; solid chords and the I–V–I cadence are spaced as
+   quarter notes at the same ♩. */
+function demoIntervalMs(note){
+  var tempo = currentTempo();
+  var per = (note.chord || note.dir === "cadence") ? 1 : tempo.per;
+  return 60000 / tempo.bpm / per;
+}
+function renderTempo(){
+  var exam = examTempo(), cur = currentTempo();
+  var label = NOTE_VALUE_LABEL[cur.value];
+  els.tempoReadout.textContent = state.demoSpeed === "slow"
+    ? "慢速 ♩=" + cur.bpm + "（" + label.zh + "）· 考试速度 ♩=" + exam.bpm +
+      " / Slow ♩=" + cur.bpm + " (" + label.en + ") · Exam tempo ♩=" + exam.bpm
+    : "考试速度 ♩=" + cur.bpm + "（" + label.zh + "）" +
+      " / Exam tempo ♩=" + cur.bpm + " (" + label.en + ")";
+  els.tempoSeg.querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.speed === state.demoSpeed ? "true" : "false");
+  });
 }
 
 /* ---------- State ---------- */
@@ -733,6 +1080,7 @@ var state = {
   level: 1, type: "scale", skill: null, seq: [], tonicMidi: 60,
   idx: 0, mistakes: [], skipped: [], finished: false, counted: false,
   voice: true, hint: true, demoPlaying: false,
+  demoSpeed: "exam",   /* "exam" = syllabus tempo (default), "slow" = 60% while learning */
   done: 0, perfect: 0,
   fb: null,            /* last feedback {key,args,kind} so it re-renders on language switch */
   verdictWrong: null,  /* null = hidden; otherwise list of wrong spots */
@@ -748,12 +1096,16 @@ var els = {
   introText:$("introText"), uiLangSeg:$("uiLangSeg"), voiceLangSeg:$("voiceLangSeg"),
   levelPills:$("levelPills"), typeSeg:$("typeSeg"), modeSeg:$("modeSeg"),
   promptWho:$("promptWho"), promptMain:$("promptMain"), promptSub:$("promptSub"),
+  patternHint:$("patternHint"),
   skillSelect:$("skillSelect"), pickRow:$("pickRow"),
   primaryBtn:$("primaryBtn"), speakBtn:$("speakBtn"), demoBtn:$("demoBtn"), voiceBtn:$("voiceBtn"),
+  tempoSeg:$("tempoSeg"), tempoReadout:$("tempoReadout"),
   seqCard:$("seqCard"), seqTitle:$("seqTitle"), seqCount:$("seqCount"),
   seqBar:$("seqBar"), seqList:$("seqList"),
   resetBtn:$("resetBtn"), skipBtn:$("skipBtn"), nextBtn:$("nextBtn"), hintBtn:$("hintBtn"),
-  chipsUp:$("chipsUp"), chipsDown:$("chipsDown"), feedback:$("feedback"), verdict:$("verdict"),
+  chipsUp:$("chipsUp"), chipsDown:$("chipsDown"), chipsCadence:$("chipsCadence"),
+  cadenceLabel:$("cadenceLabel"),
+  cadenceBlock:$("cadenceBlock"), feedback:$("feedback"), verdict:$("verdict"),
   completion:$("completion"), completionText:$("completionText"),
   completeRandomBtn:$("completeRandomBtn"), completeRestartBtn:$("completeRestartBtn"),
   statDone:$("statDone"), statPerfect:$("statPerfect"), statProgress:$("statProgress"),
@@ -832,13 +1184,38 @@ function renderLevels(){
       t().levelSmall(hands) + "</span>";
     b.addEventListener("click", function(){
       if(state.level === lv) return;
-      state.level = lv; renderLevels(); refreshPool(true);
+      state.level = lv;
+      /* Level 6-only types don't exist at other levels: fall back to scales. */
+      if(!typesForLevel(lv).some(function(x){ return x.id === state.type; }))
+        state.type = "scale";
+      renderLevels(); renderTypes(); refreshPool(true);
     });
     els.levelPills.appendChild(b);
   });
 }
 function currentPool(){ return skillPool(state.level, state.type); }
-function exerciseLabel(){ return state.type === "scale" ? t().scaleMain : t().triadMain; }
+function exerciseLabel(){ return t()[state.type + "Main"]; }
+/* Exercise-type buttons for this level (Level 6 shows the full list). */
+function renderTypes(){
+  els.typeSeg.innerHTML = "";
+  typesForLevel(state.level).forEach(function(x){
+    var b = document.createElement("button");
+    b.type = "button"; b.dataset.type = x.id;
+    b.setAttribute("aria-pressed", x.id === state.type ? "true" : "false");
+    var main = document.createElement("span"); main.className = "main";
+    main.textContent = t()[x.id + "Main"];
+    var sub = document.createElement("span"); sub.className = "en sub";
+    sub.textContent = t()[x.id + "Sub"];
+    b.appendChild(main); b.appendChild(sub);
+    b.addEventListener("click", function(){
+      if(state.type === x.id) return;
+      state.type = x.id;
+      renderTypes();
+      refreshPool(true);
+    });
+    els.typeSeg.appendChild(b);
+  });
+}
 function seqDoneCount(pool){
   var n = 0;
   pool.forEach(function(s){ if(state.seqDone[skillKey(s)]) n++; });
@@ -877,6 +1254,8 @@ function renderPrompt(){
   els.promptSub.textContent =
     skillName(state.skill, state.level, state.voiceLang === "zh" ? "en" : "zh") +
     " · Level " + state.level;
+  els.patternHint.textContent = patternHint(state.skill, state.lang);
+  renderTempo(); /* exam tempo depends on level + exercise type */
 }
 /* Primary/next button labels + which picker is visible, per mode. */
 function renderActionLabels(){
@@ -932,6 +1311,16 @@ function setSkill(skill, announce){
   state.seq = buildSequence(skill);
   var tonicPc = parseTonic(skill.tonic).pc;
   state.tonicMidi = 53 + ((tonicPc - 5) % 12 + 12) % 12; /* tonic between F3 and E4 */
+  /* Inversion-climbing chords reach well above two octaves (e.g. dominant
+     7th top tone is tonic+41): shift the whole pattern down/up by octaves
+     so demo tones and the on-screen keyboard stay in a sane range. */
+  var minRel = Math.min.apply(null, state.seq.map(function(n){ return n.rel; }));
+  var maxRel = Math.max.apply(null, state.seq.map(function(n){
+    return n.chord ? Math.max.apply(null, n.chordRels) : n.rel;
+  }));
+  while(state.tonicMidi + maxRel > 86) state.tonicMidi -= 12;
+  while(state.tonicMidi + minRel < 45) state.tonicMidi += 12;
+  state.lastChordAt = 0;
   state.idx = 0; state.finished = false; state.counted = false;
   state.mistakes = state.seq.map(function(){ return []; });
   state.skipped = state.seq.map(function(){ return false; });
@@ -984,18 +1373,25 @@ function switchMode(mode){
   else pickRandomSkill(true);
 }
 function renderChips(){
-  els.chipsUp.innerHTML = ""; els.chipsDown.innerHTML = "";
+  els.chipsUp.innerHTML = ""; els.chipsDown.innerHTML = ""; els.chipsCadence.innerHTML = "";
+  var hasCadence = false;
   state.seq.forEach(function(note, i){
     var c = document.createElement("span");
-    c.className = "chip"; c.id = "chip-" + i; c.textContent = note.name;
-    (note.dir === "up" ? els.chipsUp : els.chipsDown).appendChild(c);
+    c.className = "chip" + (note.chord ? " chord" : "");
+    c.id = "chip-" + i; c.textContent = note.name;
+    if(note.dir === "cadence"){ hasCadence = true; els.chipsCadence.appendChild(c); }
+    else (note.dir === "up" ? els.chipsUp : els.chipsDown).appendChild(c);
   });
+  els.cadenceBlock.classList.toggle("hidden", !hasCadence);
+  els.cadenceLabel.textContent = state.skill && state.skill.mode === "minor"
+    ? t().cadence.replace("I–V–I", "i–V–i")
+    : t().cadence;
   refreshChipStates();
 }
 function refreshChipStates(demoIdx){
   state.seq.forEach(function(note, i){
     var c = $("chip-" + i); if(!c) return;
-    c.className = "chip";
+    c.className = "chip" + (note.chord ? " chord" : "");
     var old = c.querySelector(".miss"); if(old) old.remove();
     if(state.skipped[i]) c.className += " skipped";
     else if(i < state.idx) c.className += " done";
@@ -1074,11 +1470,7 @@ function applyLang(){
   document.querySelectorAll("[data-i18n]").forEach(function(el){
     el.textContent = t()[el.getAttribute("data-i18n")];
   });
-  els.typeSeg.querySelectorAll("button").forEach(function(b){
-    var isScale = b.dataset.type === "scale";
-    b.querySelector(".main").textContent = isScale ? t().scaleMain : t().triadMain;
-    b.querySelector(".sub").textContent = isScale ? t().scaleSub : t().triadSub;
-  });
+  renderTypes();
   els.modeSeg.querySelectorAll("button").forEach(function(b){
     var isSeq = b.dataset.mode === "seq";
     b.querySelector(".main").textContent = isSeq ? t().seqMain : t().randomMain;
@@ -1104,7 +1496,8 @@ function applyLang(){
   });
   renderLevels();
   refreshPool(false);
-  if(state.skill){ renderPrompt(); renderKeyboard(); }
+  renderTempo();
+  if(state.skill){ renderPrompt(); renderChips(); renderKeyboard(); }
   renderFeedback();
   renderVerdict();
   renderCompletion();
@@ -1118,7 +1511,11 @@ var keyEls = {};
 function isBlack(midi){ return [1,3,6,8,10].indexOf(((midi % 12) + 12) % 12) >= 0; }
 function renderKeyboard(){
   els.keyboard.innerHTML = ""; keyEls = {};
-  var start = state.tonicMidi, end = state.tonicMidi + 24;
+  /* Cover the pattern's full range (inversion-climbing chords go higher). */
+  var rels = state.seq.map(function(n){ return n.rel; });
+  var start = state.tonicMidi + Math.min.apply(null, rels);
+  var end = state.tonicMidi + Math.max.apply(null, rels);
+  if(end - start < 24) end = start + 24;
   if(isBlack(start)) start -= 1;
   if(isBlack(end)) end += 1;
   var whites = [];
@@ -1177,8 +1574,14 @@ function pcName(pc){
 function judge(pc, heardName, source){
   if(state.demoPlaying || state.finished || state.idx >= state.seq.length) return;
   var expected = state.seq[state.idx];
+  /* Solid-chord steps are judged by the lowest note; the other chord tones
+     arrive almost simultaneously (MIDI/keyboard) and must not count as the
+     next step, so ignore input briefly after a chord step is judged. */
+  var now = performance.now();
+  if(now - (state.lastChordAt || 0) < 350) return;
   flashHeard(heardName, pc === expected.pc);
   if(pc === expected.pc){
+    if(expected.chord) state.lastChordAt = now;
     state.idx++;
     if(state.idx >= state.seq.length){ finish(); }
     else{
@@ -1242,10 +1645,10 @@ function flashHeard(name, ok){
   setTimeout(function(){ els.heardBox.className = "heard"; }, 650);
 }
 
-/* ---------- Demo playback ---------- */
+/* ---------- Demo playback (exam tempo by default; slow = 60%) ---------- */
 var demoTimer = null;
 function stopDemo(){
-  if(demoTimer){ clearInterval(demoTimer); demoTimer = null; }
+  if(demoTimer){ clearTimeout(demoTimer); demoTimer = null; }
   if(state.demoPlaying){
     state.demoPlaying = false;
     els.demoBtn.textContent = t().demo;
@@ -1264,36 +1667,51 @@ function playDemo(){
   setFeedback("demoListen", [], "");
   var i = 0;
   function step(){
+    if(!state.demoPlaying) return;
     if(i >= state.seq.length){
       stopDemo();
       setFeedback("demoDone", [state.seq[0].name], "");
       return;
     }
     var note = state.seq[i];
-    var midi = state.tonicMidi + note.rel;
-    playTone(midi, 0.85);
-    pressKeyVisual(midi);
+    /* Ring a little past the next note, like a real piano, but keep fast
+       exam tempos (e.g. sixteenths at ♩=60) from turning to mush. */
+    var intervalMs = demoIntervalMs(note);
+    var dur = Math.max(0.35, Math.min(0.9, intervalMs / 1000 * 2.2));
+    if(note.chord){
+      note.chordRels.forEach(function(rel){
+        playTone(state.tonicMidi + rel, dur);
+        pressKeyVisual(state.tonicMidi + rel);
+      });
+    } else {
+      playTone(state.tonicMidi + note.rel, dur);
+      pressKeyVisual(state.tonicMidi + note.rel);
+    }
     els.heardNote.textContent = note.name;
     state.heardMode = "demo";
     renderHeardHz();
     refreshChipStates(i);
     i++;
+    /* Timeout chain (not a fixed interval): each gap follows the current
+       tempo and note value, so switching exam/slow mid-demo takes effect
+       from the next note, and cadence chords get quarter-note spacing. */
+    demoTimer = setTimeout(step, intervalMs);
   }
   step();
-  demoTimer = setInterval(step, 340);
 }
 
 /* ---------- Microphone pitch detection ---------- */
-var mic = { on:false, stream:null, analyser:null, raf:0, lastTime:0,
-            candidateMidi:-1, candidateCount:0, lastRegisteredPc:-1, silenceSince:0 };
+var mic = { on:false, stream:null, analyser:null, raf:0, lastTime:0, buf:null,
+            candidateMidi:-1, candidateCount:0, lastRegisteredPc:-1, silenceSince:0,
+            rmsPrev:0, onsetAt:-1e9, lastRegisterAt:-1e9 };
 
 function autoCorrelate(buf, sampleRate){
   var size = buf.length, rms = 0, i;
   for(i = 0; i < size; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / size);
   if(rms < 0.012) return { freq:-1, rms:rms, clarity:0 };
-  var minPeriod = Math.floor(sampleRate / 1400);
-  var maxPeriod = Math.min(Math.floor(sampleRate / 60), size - 2);
+  var minPeriod = Math.floor(sampleRate / 1600);
+  var maxPeriod = Math.min(Math.floor(sampleRate / 85), size - 2);
   var bestLag = -1, bestCorr = 0, firstGoodLag = -1;
   var corrs = new Float32Array(maxPeriod + 2);
   for(var lag = minPeriod; lag <= maxPeriod; lag++){
@@ -1314,7 +1732,9 @@ function autoCorrelate(buf, sampleRate){
   }
   var useLag = firstGoodLag > 0 ? firstGoodLag : bestLag;
   var clarity = useLag > 0 ? corrs[useLag] : 0;
-  if(useLag <= 0 || clarity < 0.85) return { freq:-1, rms:rms, clarity:clarity };
+  /* 0.80 floor here; micLoop demands 0.85 unless a fresh onset was heard,
+     when the attack transient legitimately lowers clarity a little. */
+  if(useLag <= 0 || clarity < 0.80) return { freq:-1, rms:rms, clarity:clarity };
   /* Parabolic interpolation for a steadier frequency estimate. */
   var shift = 0;
   if(useLag > minPeriod && useLag < maxPeriod){
@@ -1328,24 +1748,37 @@ function autoCorrelate(buf, sampleRate){
 function micLoop(ts){
   if(!mic.on) return;
   mic.raf = requestAnimationFrame(micLoop);
-  if(ts - mic.lastTime < 45) return;
+  if(ts - mic.lastTime < 18) return; /* ~50 analyses/sec (was ~22) */
   mic.lastTime = ts;
-  var buf = new Float32Array(mic.analyser.fftSize);
-  mic.analyser.getFloatTimeDomainData(buf);
-  var res = autoCorrelate(buf, audioCtx.sampleRate);
+  if(!mic.buf || mic.buf.length !== mic.analyser.fftSize)
+    mic.buf = new Float32Array(mic.analyser.fftSize);
+  mic.analyser.getFloatTimeDomainData(mic.buf);
+  var res = autoCorrelate(mic.buf, audioCtx.sampleRate);
   els.meterBar.style.width = Math.min(100, Math.round(res.rms * 320)) + "%";
+
+  /* Onset detection: a sharp energy rise = a new hammer strike, even while
+     the previous note is still ringing. It re-arms judging (including a
+     repeat of the same pitch) so faster playing registers note by note. */
+  var onset = res.rms > 0.02 && res.rms > mic.rmsPrev * 1.7 && ts - mic.onsetAt > 80;
+  if(onset){
+    mic.onsetAt = ts;
+    mic.candidateMidi = -1; mic.candidateCount = 0;
+  }
+  mic.rmsPrev = Math.max(res.rms, mic.rmsPrev * 0.82);
   if(state.demoPlaying) return;
 
   if(res.freq <= 0){
     mic.candidateMidi = -1; mic.candidateCount = 0;
     if(!mic.silenceSince) mic.silenceSince = ts;
-    if(ts - mic.silenceSince > 220) mic.lastRegisteredPc = -1; /* re-arm after a gap */
+    if(ts - mic.silenceSince > 120) mic.lastRegisteredPc = -1; /* re-arm after a gap */
     return;
   }
+  var onsetRecent = ts - mic.onsetAt < 160;
+  if(res.clarity < (onsetRecent ? 0.80 : 0.85)) return;
   mic.silenceSince = 0;
   var midiFloat = 69 + 12 * Math.log2(res.freq / 440);
   var midi = Math.round(midiFloat);
-  if(Math.abs(midiFloat - midi) > 0.45) return; /* between notes: ignore */
+  if(Math.abs(midiFloat - midi) > 0.42) return; /* between notes: ignore */
   if(midi < 36 || midi > 96) return;
   var pc = ((midi % 12) + 12) % 12;
   els.heardNote.textContent = pcName(pc);
@@ -1356,9 +1789,20 @@ function micLoop(ts){
   if(midi === mic.candidateMidi) mic.candidateCount++;
   else { mic.candidateMidi = midi; mic.candidateCount = 1; }
 
-  /* Require a stable pitch for ~3 frames so transients don't register. */
-  if(mic.candidateCount >= 3 && pc !== mic.lastRegisteredPc){
+  /* Stable for 2 frames (~36ms), or 1 very clear frame right after an
+     onset; 90ms refractory between notes keeps one strike from counting
+     twice while still following moderately fast playing. */
+  var stable = mic.candidateCount >= 2 ||
+    (mic.candidateCount >= 1 && onsetRecent && res.clarity > 0.94);
+  var fresh = pc !== mic.lastRegisteredPc || mic.onsetAt > mic.lastRegisterAt;
+  /* Solid-chord steps need a fresh attack, so a ringing chord's other
+     tones can't register as the next chord. */
+  var expected = state.seq[state.idx];
+  var chordOk = !expected || !expected.chord ||
+    (mic.onsetAt > mic.lastRegisterAt && ts - mic.onsetAt < 300);
+  if(stable && fresh && chordOk && ts - mic.lastRegisterAt >= 90){
     mic.lastRegisteredPc = pc;
+    mic.lastRegisterAt = ts;
     judge(pc, pcName(pc), "mic");
   }
 }
@@ -1381,9 +1825,10 @@ function startMic(){
     mic.stream = stream;
     var src = audioCtx.createMediaStreamSource(stream);
     mic.analyser = audioCtx.createAnalyser();
-    mic.analyser.fftSize = 4096;
+    mic.analyser.fftSize = 2048; /* ~46ms window: half the old latency */
     src.connect(mic.analyser);
     mic.on = true; mic.lastRegisteredPc = -1; mic.candidateMidi = -1; mic.candidateCount = 0;
+    mic.rmsPrev = 0; mic.onsetAt = -1e9; mic.lastRegisterAt = -1e9; mic.buf = null;
     els.micBtn.textContent = t().micStop;
     els.micBtn.className = "btn-mic on";
     state.heardMode = "listening";
@@ -1524,16 +1969,7 @@ els.voiceLangSeg.querySelectorAll("button").forEach(function(b){
     announceSkill();      /* let them hear the new voice right away */
   });
 });
-els.typeSeg.querySelectorAll("button").forEach(function(b){
-  b.addEventListener("click", function(){
-    if(state.type === b.dataset.type) return;
-    state.type = b.dataset.type;
-    els.typeSeg.querySelectorAll("button").forEach(function(x){
-      x.setAttribute("aria-pressed", x === b ? "true" : "false");
-    });
-    refreshPool(true);
-  });
-});
+/* Type buttons are (re)built by renderTypes(), which wires its own clicks. */
 els.modeSeg.querySelectorAll("button").forEach(function(b){
   b.addEventListener("click", function(){ ensureAudio(); switchMode(b.dataset.mode); });
 });
@@ -1557,6 +1993,13 @@ els.speakBtn.addEventListener("click", function(){
   state.voice = was;
 });
 els.demoBtn.addEventListener("click", playDemo);
+els.tempoSeg.querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click", function(){
+    if(state.demoSpeed === b.dataset.speed) return;
+    state.demoSpeed = b.dataset.speed;
+    renderTempo(); /* if a demo is playing, the new speed applies from the next note */
+  });
+});
 els.voiceBtn.addEventListener("click", function(){
   state.voice = !state.voice;
   this.textContent = state.voice ? t().voiceOn : t().voiceOff;
