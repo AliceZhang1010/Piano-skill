@@ -324,7 +324,7 @@
     </div>
   </section>
 
-  <section class="prompt" aria-label="Examiner prompt">
+  <section class="prompt" id="promptCard" aria-label="Examiner prompt">
     <p class="who" id="promptWho"></p>
     <h1 id="promptMain">C major scale</h1>
     <p class="cn" id="promptSub"></p>
@@ -447,7 +447,7 @@
 var STR = {
   zh: {
     title: "琴童 Technical 练习",
-    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。示范时键盘会同步高亮每个音并显示指法数字（左手蓝色、右手橙色；双手练习时两只手一起显示），音符条下面也标了左右手指法。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
+    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。随机模式会语音报题，练完一题自动抽下一题并报题，一题接一题往下走。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。示范时键盘会同步高亮每个音并显示指法数字（左手蓝色、右手橙色；双手练习时两只手一起显示），音符条下面也标了左右手指法。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
     stepLevel: "选择 Level",
     stepExercise: "选择练习和方式",
     scaleMain: "音阶", scaleSub: "Scales",
@@ -469,7 +469,7 @@ var STR = {
     hintSolid: "每个位置把整个和弦一起弹（原位和转位逐个上行再下行）。App 只判定每个和弦的最低音，完整和弦对不对请老师把关。",
     modeLabel: "练习方式（先按顺序，练熟了再随机）",
     seqMain: "📖 按顺序练习", seqSub: "Sequential · 按书本顺序一个一个练",
-    randomMain: "🎲 随机选题", randomSub: "Random · 像考官抽查，为考试做准备",
+    randomMain: "🎲 随机选题", randomSub: "Random · 像考官抽查，练完自动抽下一题并报题",
     examiner: "EXAMINER · 考官报题",
     seqWho: function(i, total){ return "📖 按顺序练习 · 第 " + i + " / " + total + " 个"; },
     random: "🎲 随机抽题",
@@ -556,12 +556,16 @@ var STR = {
     verdictPerfectBody: function(skillName, mode, isLast){
       var tail = mode === "seq"
         ? (isLast ? "这是清单里的最后一个了。" : "点「下一个」练清单里的下一个吧。")
-        : "点「再来一个」让考官出下一题吧。";
+        : "几秒后会自动抽下一题并语音报题，也可以点「再来一个」立刻抽。";
       return skillName + "，上行下行一个音都没错。" + tail;
     },
     verdictWrongTitle: "弹完了，看看错在哪",
     verdictWrongIntro: function(n){ return "一共 " + n + " 处需要再练："; },
-    verdictWrongOutro: "点「本题重来」再弹一遍，或者先点「示范一遍」听一听正确的。",
+    verdictWrongOutro: function(mode){
+      return mode === "random"
+        ? "约 10 秒后会自动抽下一题并语音报题；想停留看错题，点「本题重来」再弹一遍，或点「示范一遍」听正确的。"
+        : "点「本题重来」再弹一遍，或者先点「示范一遍」听一听正确的。";
+    },
     wrongSkipped: function(i, name){ return "第 " + i + " 个音 " + name + "：跳过了"; },
     wrongPlayed: function(i, name, played){
       return "第 " + i + " 个音应弹 " + name + "，弹成了 " + played;
@@ -575,7 +579,7 @@ var STR = {
   },
   en: {
     title: "Piano Technical Practice",
-    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. During the demo the keyboard lights up each note with its fingering number (left hand blue, right hand amber; both hands shown for hands-together exercises), and the note chips below show both hands' fingering too. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
+    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Random mode announces each question aloud, and finishing one automatically draws and announces the next, so the spot checks keep coming. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. During the demo the keyboard lights up each note with its fingering number (left hand blue, right hand amber; both hands shown for hands-together exercises), and the note chips below show both hands' fingering too. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
     stepLevel: "Choose a level",
     stepExercise: "Choose exercise and mode",
     scaleMain: "Scales", scaleSub: "音阶",
@@ -597,7 +601,7 @@ var STR = {
     hintSolid: "Play each position as one solid chord (root position and inversions, up then down). The app judges only the lowest note of each chord — a teacher checks the full chord.",
     modeLabel: "Practice mode (in order first, then random)",
     seqMain: "📖 Sequential practice", seqSub: "按顺序练习 · In book order, one by one",
-    randomMain: "🎲 Random questions", randomSub: "随机选题 · Examiner-style spot checks for the exam",
+    randomMain: "🎲 Random questions", randomSub: "随机选题 · Finish one and the next is drawn and announced",
     examiner: "EXAMINER · 考官报题",
     seqWho: function(i, total){ return "📖 SEQUENTIAL PRACTICE · " + i + " OF " + total; },
     random: "🎲 Random question",
@@ -684,12 +688,16 @@ var STR = {
     verdictPerfectBody: function(skillName, mode, isLast){
       var tail = mode === "seq"
         ? (isLast ? "That was the last one on the list." : "Tap “Next” for the next one on the list.")
-        : "Tap “Next question” for the examiner's next pick.";
+        : "The next question will be drawn and announced in a few seconds — or tap “Next question” to draw it now.";
       return skillName + ", up and down without a single wrong note. " + tail;
     },
     verdictWrongTitle: "Finished — here's what to fix",
     verdictWrongIntro: function(n){ return n + (n === 1 ? " spot" : " spots") + " to practise:"; },
-    verdictWrongOutro: "Tap “Restart this one” to try again, or “Play a demo” to hear it correctly first.",
+    verdictWrongOutro: function(mode){
+      return mode === "random"
+        ? "The next question will be drawn and announced in about 10 seconds. To stay and review the mistakes, tap “Restart this one” or “Play a demo”."
+        : "Tap “Restart this one” to try again, or “Play a demo” to hear it correctly first.";
+    },
     wrongSkipped: function(i, name){ return "Note " + i + " (" + name + "): skipped"; },
     wrongPlayed: function(i, name, played){
       return "Note " + i + " should be " + name + ", but was played as " + played;
@@ -1316,6 +1324,7 @@ var $ = function(id){ return document.getElementById(id); };
 var els = {
   introText:$("introText"), uiLangSeg:$("uiLangSeg"), voiceLangSeg:$("voiceLangSeg"),
   levelPills:$("levelPills"), typeSeg:$("typeSeg"), modeSeg:$("modeSeg"),
+  promptCard:$("promptCard"),
   promptWho:$("promptWho"), promptMain:$("promptMain"), promptSub:$("promptSub"),
   patternHint:$("patternHint"),
   skillSelect:$("skillSelect"), pickRow:$("pickRow"),
@@ -1338,24 +1347,58 @@ var els = {
 };
 
 /* ---------- Speech (prompt voice language) ---------- */
+/* Chrome/Android quirks that made announcements silently vanish:
+   - cancel() immediately followed by speak() in the same tick can swallow
+     the new utterance, so when something is already speaking we cancel and
+     defer the new utterance briefly (when idle we speak synchronously, which
+     also keeps the tap's user-activation for browsers that require it);
+   - an utterance with no surviving reference can be garbage-collected
+     mid-speech, so the current one is retained in `liveUtterance`;
+   - synthesis can sit in a paused state, so resume() before speaking. */
+var liveUtterance = null, speechToken = 0, speechActive = false;
+function cancelSpeech(){
+  speechToken++; /* invalidate any deferred utterance */
+  speechActive = false;
+  if("speechSynthesis" in window){
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+  }
+}
 function speak(text, lang){
   if(!state.voice || !("speechSynthesis" in window)) return;
   lang = lang || state.voiceLang;
+  var token = ++speechToken;
+  function utter(){
+    if(token !== speechToken) return; /* superseded or voice turned off */
+    try{
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === "zh" ? "zh-CN" : "en-US";
+      u.rate = lang === "zh" ? 0.95 : 0.92;
+      var voices = window.speechSynthesis.getVoices();
+      var want = u.lang.toLowerCase(), fallback = null;
+      for(var i = 0; i < voices.length; i++){
+        var vl = (voices[i].lang || "").toLowerCase().replace("_", "-");
+        if(vl === want){ u.voice = voices[i]; fallback = null; break; }
+        if(!fallback && vl.indexOf(want.slice(0, 2)) === 0) fallback = voices[i];
+      }
+      if(fallback) u.voice = fallback;
+      liveUtterance = u;
+      speechActive = true;
+      function done(){ if(liveUtterance === u){ liveUtterance = null; speechActive = false; } }
+      u.onend = done; u.onerror = done;
+      /* Safety net: onend does not always fire; don't block mic judging forever. */
+      setTimeout(done, Math.min(20000, text.length * 220 + 3000));
+      if(window.speechSynthesis.resume) window.speechSynthesis.resume();
+      window.speechSynthesis.speak(u);
+    }catch(e){ speechActive = false; /* speech is a bonus; never break the app */ }
+  }
   try{
-    window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === "zh" ? "zh-CN" : "en-US";
-    u.rate = lang === "zh" ? 0.95 : 0.92;
-    var voices = window.speechSynthesis.getVoices();
-    var want = u.lang.toLowerCase(), fallback = null;
-    for(var i = 0; i < voices.length; i++){
-      var vl = (voices[i].lang || "").toLowerCase().replace("_", "-");
-      if(vl === want){ u.voice = voices[i]; fallback = null; break; }
-      if(!fallback && vl.indexOf(want.slice(0, 2)) === 0) fallback = voices[i];
+    if(window.speechSynthesis.speaking || window.speechSynthesis.pending){
+      window.speechSynthesis.cancel();
+      setTimeout(utter, 90);
+    } else {
+      utter();
     }
-    if(fallback) u.voice = fallback;
-    window.speechSynthesis.speak(u);
-  }catch(e){ /* speech is a bonus; never break the app */ }
+  }catch(e){ utter(); }
 }
 function announceSkill(){
   var name = skillName(state.skill, state.level, state.voiceLang);
@@ -1552,6 +1595,7 @@ function renderCompletion(){
   els.completeRestartBtn.textContent = t().restartSeq;
 }
 function setSkill(skill, announce){
+  cancelAutoNext();
   stopDemo();
   state.skill = skill;
   state.seq = buildSequence(skill);
@@ -1615,10 +1659,37 @@ function restartSeq(){
   goSeq(0, true);
 }
 function switchMode(mode){
-  if(state.mode === mode) return;
+  if(state.mode === mode){
+    /* Already in random mode: tapping it again draws a fresh question and
+       announces it, instead of doing nothing. */
+    if(mode === "random") pickRandomSkill(true);
+    return;
+  }
   state.mode = mode;
   if(mode === "seq") goSeq(state.seqIndex, true); /* resume where the list left off */
   else pickRandomSkill(true);
+}
+/* Random mode keeps going like an examiner: finishing a question draws and
+   announces the next one automatically (a longer pause when there are
+   mistakes to read). Any deliberate move — next/restart/demo/re-hear, or
+   changing level/type/mode — cancels the pending draw via setSkill/playDemo. */
+var autoNextTimer = null;
+function cancelAutoNext(){
+  if(autoNextTimer){ clearTimeout(autoNextTimer); autoNextTimer = null; }
+}
+function scheduleAutoNext(wrongCount){
+  cancelAutoNext();
+  if(state.mode !== "random") return;
+  autoNextTimer = setTimeout(function(){
+    autoNextTimer = null;
+    if(state.mode !== "random" || !state.finished) return;
+    pickRandomSkill(true); /* draws a different question and announces it */
+    var reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    els.promptCard.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth", block:"center"
+    });
+  }, wrongCount === 0 ? 4000 : 10000);
 }
 function renderChips(){
   els.chipsUp.innerHTML = ""; els.chipsDown.innerHTML = ""; els.chipsCadence.innerHTML = "";
@@ -1697,7 +1768,7 @@ function renderVerdict(){
         return "<li>" + (w.skipped
           ? t().wrongSkipped(w.i, w.name)
           : t().wrongPlayed(w.i, w.name, w.played.join(state.lang === "zh" ? "、" : ", "))) + "</li>";
-      }).join("") + "</ul><p>" + t().verdictWrongOutro + "</p>";
+      }).join("") + "</ul><p>" + t().verdictWrongOutro(state.mode) + "</p>";
   }
   els.verdict.innerHTML = html;
   els.verdict.className = "verdict show";
@@ -1894,6 +1965,8 @@ function pcName(pc){
 /* ---------- Judging ---------- */
 function judge(pc, heardName, source){
   if(state.demoPlaying || state.finished || state.idx >= state.seq.length) return;
+  if(source === "mic" && (speechActive ||
+      ("speechSynthesis" in window && window.speechSynthesis.speaking))) return;
   var expected = state.seq[state.idx];
   /* Solid-chord steps are judged by the lowest note; the other chord tones
      arrive almost simultaneously (MIDI/keyboard) and must not count as the
@@ -1959,6 +2032,7 @@ function finish(){
       "Good try. Let's practise those notes again.");
   }
   refreshChipStates(); updateProgress();
+  scheduleAutoNext(wrong.length);
 }
 function flashHeard(name, ok){
   els.heardNote.textContent = name;
@@ -1986,6 +2060,7 @@ function stopDemo(){
   }
 }
 function playDemo(){
+  cancelAutoNext();
   if(state.demoPlaying){ stopDemo(); return; }
   ensureAudio();
   state.demoPlaying = true;
@@ -2329,6 +2404,7 @@ els.completeRestartBtn.addEventListener("click", function(){
   ensureAudio(); restartSeq();
 });
 els.speakBtn.addEventListener("click", function(){
+  cancelAutoNext();
   var was = state.voice; state.voice = true;
   speak(skillName(state.skill, state.level, state.voiceLang) +
     (state.voiceLang === "zh" ? "。" : "."));
@@ -2347,7 +2423,7 @@ els.voiceBtn.addEventListener("click", function(){
   state.voice = !state.voice;
   this.textContent = state.voice ? t().voiceOn : t().voiceOff;
   this.setAttribute("aria-pressed", state.voice ? "true" : "false");
-  if(!state.voice && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if(!state.voice) cancelSpeech();
 });
 els.hintBtn.addEventListener("click", function(){
   state.hint = !state.hint;
