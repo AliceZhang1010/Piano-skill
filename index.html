@@ -14,6 +14,7 @@
     --good:#178a52; --good-bg:#dcf3e6;
     --bad:#cf3b3b; --bad-bg:#fbe3e3;
     --chip:#eef2fa; --chip-ink:#2b3a58;
+    --rh:#d9821e; --rh-bg:#fbe3c2; --lh:#2f6fb4; --lh-bg:#d7e8f8;
     --navy:#1c2a5e; --navy-2:#26397c;
     --shadow:0 6px 24px rgba(23,35,59,.10);
   }
@@ -25,6 +26,7 @@
       --good:#3ecf8a; --good-bg:#123527;
       --bad:#ff7a7a; --bad-bg:#3d1a1a;
       --chip:#1e2a47; --chip-ink:#d7e2f7;
+      --rh:#f0ab45; --rh-bg:#4a3410; --lh:#6db3f2; --lh-bg:#173a5c;
       --navy:#141f47; --navy-2:#1d2c63;
       --shadow:0 6px 24px rgba(0,0,0,.35);
     }
@@ -63,9 +65,11 @@
   .lang-seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
 
   .pills{display:flex;flex-wrap:wrap;gap:10px}
-  .pill{flex:1 1 96px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 6px;text-align:center;line-height:1.25}
+  .pill{flex:1 1 96px;min-width:0;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 6px;text-align:center;line-height:1.25}
   .pill .big{display:block;font-size:20px;font-weight:800}
-  .pill .small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  /* keep-all: sublabels wrap at the " · " separator, never mid-word
+     (no orphan 度 on its own line at phone width) */
+  .pill .small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;word-break:keep-all}
   .pill[aria-pressed="true"]{border-color:var(--primary);background:var(--primary);color:var(--primary-ink)}
   .pill[aria-pressed="true"] .small{color:var(--primary-ink);opacity:.85}
   .seg{display:flex;gap:10px;flex-wrap:wrap}
@@ -147,10 +151,17 @@
   .dir-label:first-of-type{margin-top:0}
   .chips{display:flex;flex-wrap:wrap;gap:7px}
   .chip{
-    position:relative;min-width:44px;text-align:center;padding:9px 8px;border-radius:12px;
+    position:relative;min-width:44px;text-align:center;padding:7px 8px 6px;border-radius:12px;
     background:var(--chip);color:var(--chip-ink);font-weight:800;font-size:16px;
     font-family:Georgia,"Times New Roman",serif;border:2px solid transparent;
+    display:inline-flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;
   }
+  .chip-fingers{display:inline-flex;gap:6px;font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.02em}
+  .chip-fingers .fr{color:var(--rh)}
+  .chip-fingers .fl{color:var(--lh)}
+  .chip.done .chip-fingers .fr,.chip.done .chip-fingers .fl,
+  .chip.skipped .chip-fingers .fr,.chip.skipped .chip-fingers .fl{color:inherit;opacity:.75}
+  .chip.demo .chip-fingers .fr,.chip.demo .chip-fingers .fl{color:inherit}
   .chip.done{background:var(--good-bg);color:var(--good);border-color:var(--good)}
   .chip.current{border-color:var(--accent);box-shadow:0 0 0 3px rgba(231,154,46,.35)}
   .chip.skipped{background:var(--bad-bg);color:var(--bad);border-color:var(--bad);text-decoration:line-through}
@@ -203,6 +214,12 @@
 
   .kb-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
   .kb-head .step-label{margin:0}
+  .kb-head-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .kb-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px;font-size:13px;font-weight:700;color:var(--muted);line-height:1.5}
+  .kb-legend .sw{display:inline-flex;align-items:center;gap:6px}
+  .kb-legend .dot{width:14px;height:14px;border-radius:50%;flex:none}
+  .kb-legend .dot-l{background:var(--lh)}
+  .kb-legend .dot-r{background:var(--rh)}
   .toggle{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:14px}
   .toggle[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
   .keyboard{
@@ -217,12 +234,37 @@
   }
   .wkey .lab{font-size:11px;font-weight:700;padding-bottom:8px;pointer-events:none;font-family:Georgia,serif}
   .wkey.tonic .lab{color:#b06f10}
-  .wkey.next::after,.bkey.next::after{
-    content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:34px;
-    width:13px;height:13px;border-radius:50%;background:var(--accent);
-    box-shadow:0 0 0 3px rgba(231,154,46,.4);pointer-events:none;
+  /* Fingering badges on keys: LH blue, RH amber. Filled during the demo,
+     outlined for the next-note hint. Hands-separately shows both badges on
+     the same key; hands-together puts each badge on its own key (LH an
+     octave below RH). */
+  .finger-badge{
+    position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;
+    width:21px;height:21px;border-radius:50%;display:none;align-items:center;justify-content:center;
+    font-size:12px;font-weight:900;line-height:1;pointer-events:none;color:#fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.35);
   }
-  .bkey.next::after{bottom:16px}
+  .finger-badge.show{display:inline-flex}
+  .finger-badge.bl{background:var(--lh)}
+  .finger-badge.br{background:var(--rh)}
+  .finger-badge.hint-style{background:#fff;border:2px solid currentColor;box-shadow:none}
+  .finger-badge.hint-style.bl{color:var(--lh)}
+  .finger-badge.hint-style.br{color:var(--rh)}
+  .finger-badge.pair-l{transform:translateX(-108%)}
+  .finger-badge.pair-r{transform:translateX(8%)}
+  .bkey .finger-badge{bottom:10px}
+  .wkey.demo-rh{background:linear-gradient(to bottom,#ffd9a0,#f0ab45)}
+  .wkey.demo-lh{background:linear-gradient(to bottom,#bcd9f5,#6db3f2)}
+  .wkey.demo-both{background:linear-gradient(to right,#bcd9f5 0 50%,#ffd9a0 50% 100%)}
+  .bkey.demo-rh{background:linear-gradient(to bottom,#c47a1a,#8a5a16)}
+  .bkey.demo-lh{background:linear-gradient(to bottom,#3d7ab8,#24507e)}
+  .bkey.demo-both{background:linear-gradient(to right,#3d7ab8 0 50%,#c47a1a 50% 100%)}
+  .wkey.hint-rh{box-shadow:inset 0 0 0 3px var(--rh)}
+  .wkey.hint-lh{box-shadow:inset 0 0 0 3px var(--lh)}
+  .wkey.hint-both{box-shadow:inset 3px 0 0 var(--lh),inset -3px 0 0 var(--rh),inset 0 3px 0 var(--accent)}
+  .bkey.hint-rh{box-shadow:0 0 0 3px var(--rh)}
+  .bkey.hint-lh{box-shadow:0 0 0 3px var(--lh)}
+  .bkey.hint-both{box-shadow:-3px 0 0 var(--lh),3px 0 0 var(--rh)}
   .wkey.pressed{background:linear-gradient(to bottom,#ffe2ae,#f5c877)}
   .bkey{
     position:absolute;top:10px;height:104px;min-height:0;padding:0;border-radius:0 0 6px 6px;z-index:2;
@@ -238,6 +280,8 @@
     .lang-seg button{padding:8px 16px}
     .wkey{height:138px}
     .bkey{height:84px}
+    .finger-badge{width:17px;height:17px;font-size:10px;bottom:22px}
+    .bkey .finger-badge{bottom:7px}
     .heard .note{font-size:46px}
     .pill{flex:1 1 28%}
     .pill .big{font-size:18px;white-space:nowrap}
@@ -303,6 +347,23 @@
       <label for="skillSelect" data-i18n="pickLabel"></label>
       <select id="skillSelect"></select>
     </div>
+  </section>
+
+  <section class="card" id="keyboardCard" aria-label="Keyboard">
+    <div class="kb-head">
+      <p class="step-label" data-i18n="kbTitle"></p>
+      <div class="kb-head-btns">
+        <button type="button" class="toggle" id="demoBtn2"></button>
+        <button type="button" class="toggle" id="hintBtn" aria-pressed="true"></button>
+      </div>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="kb-legend">
+      <span class="sw"><span class="dot dot-l"></span>左手 LH</span>
+      <span class="sw"><span class="dot dot-r"></span>右手 RH</span>
+      <span>指法数字 1=大拇指 … 5=小指 · Fingering 1=thumb … 5=pinky</span>
+    </div>
+    <p class="hint" style="margin-top:8px" data-i18n="kbHint"></p>
   </section>
 
   <section class="card" id="seqCard" aria-label="Practice list">
@@ -375,15 +436,6 @@
     </div>
   </section>
 
-  <section class="card" aria-label="Keyboard">
-    <div class="kb-head">
-      <p class="step-label" data-i18n="kbTitle"></p>
-      <button type="button" class="toggle" id="hintBtn" aria-pressed="true"></button>
-    </div>
-    <div class="keyboard" id="keyboard"></div>
-    <p class="hint" style="margin-top:12px" data-i18n="kbHint"></p>
-  </section>
-
   <p class="foot" data-i18n="foot"></p>
 </main>
 
@@ -395,7 +447,7 @@
 var STR = {
   zh: {
     title: "琴童 Technical 练习",
-    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
+    intro: "练习 <strong>Technical</strong> 分两步：先<strong>按顺序练习</strong>，照书本顺序一个一个练，清单上打勾跟踪进度；都掌握了，再<strong>随机选题</strong>，像考官抽查一样为过级考试做准备。听报题后按下面显示的顺序弹——App 会听每个音，弹对变绿，弹错会告诉你错在哪。Level 6 已补齐全部题型：formula pattern、半音阶、分解/柱式和弦（属七、减七）和琶音。示范默认按考试速度播放（报题卡上显示节拍），刚学时可以切到慢速先听清，练会了再切回考试速度。示范时键盘会同步高亮每个音并显示指法数字（左手蓝色、右手橙色；双手练习时两只手一起显示），音符条下面也标了左右手指法。家里是传统钢琴就用麦克风听音；电钢琴可以选 MIDI 连接，按键信号直接判定、零误差。界面和报题语音都可以在最上面切换中英文。",
     stepLevel: "选择 Level",
     stepExercise: "选择练习和方式",
     scaleMain: "音阶", scaleSub: "Scales",
@@ -476,12 +528,17 @@ var STR = {
     },
     midiHint: "用 USB 线把电钢琴连到电脑/平板，或先在系统蓝牙设置里配对蓝牙 MIDI 键盘，再回到这里点连接。连上后按键信号直接判定，双手一起弹也能分清。iPhone / iPad 的网页不支持 MIDI，模式 B 完整体验要等以后的原生 App。",
     micHint: "把手机/平板放在钢琴旁，<strong>一次弹一个音</strong>，每个音弹清楚再弹下一个——现在判定更快，中等速度也能跟上；冲考试速度还是建议 MIDI。双手相隔八度一起弹时音名相同，也能判断。声音只在本机浏览器里分析，不会上传。",
-    kbTitle: "🎹 屏幕键盘（没琴时先试这个）",
+    kbTitle: "🎹 键盘示范与练习（高亮 + 指法数字）",
     hintOn: "提示下一个音：开",
     hintOff: "提示下一个音：关",
-    kbHint: "点键盘弹奏，走的是和麦克风、MIDI 完全相同的判断。橙色圆点是下一个该弹的音，练熟了可以关掉提示，模拟考试。",
-    foot: "题库按 RCM（Royal Conservatory of Music）2022 Piano Syllabus 整理：Levels 1–6 音阶两个八度（1–2 级分手、3–6 级双手）；分解三和弦按原位和转位逐个位置弹（1–2 级分手一个八度，3 级分手两个八度，4–6 级双手两个八度，5–6 级结尾 I–V–I，小调 i–V–i）；Level 6 另含 formula pattern、半音阶、属七/导音减七分解与柱式和弦、主/属七/减七琶音。柱式和弦 App 只判定最低音。原型只判断音高顺序，指法、节奏和音色还是要靠老师把关。",
-    levelSmall: function(hands){ return hands + " · 两个八度"; },
+    kbHint: "点「示范一遍」，键盘会跟着声音高亮每个音，键上的数字就是指法（1=大拇指 … 5=小指）；双手练习时左手在低八度、右手在高八度一起显示，分手练习时同一个键上同时标左右手指法，分别练。也可以直接点键盘弹奏，走的是和麦克风、MIDI 完全相同的判断；没示范时，带框的数字提示下一个音和指法，练熟了可以关掉提示，模拟考试。",
+    foot: "题库按 RCM（Royal Conservatory of Music）2022 Piano Syllabus 整理：Levels 1–6 音阶两个八度（1–2 级分手、3–6 级双手）；分解三和弦按原位和转位逐个位置弹（1–2 级分手一个八度，3 级分手两个八度，4–6 级双手两个八度，5–6 级结尾 I–V–I，小调 i–V–i）；Level 6 另含 formula pattern、半音阶、属七/导音减七分解与柱式和弦、主/属七/减七琶音。柱式和弦 App 只判定最低音。指法数字是常用标准指法（音阶按各调标准指法、分解和弦按转位形状、琶音按根音位置），老师可以根据孩子的手调整。后续版本动画演示设计：本版先用成熟产品的做法（动画键盘高亮 + 指法数字）；下一版再做 2D/3D 动画手在键盘上演示如何运用手指，复用本版每个音的左右手指法数据作为标准答案，与示范声音和高亮严格同步（慢速/考试速度一致），穿指、跨指动作要看得清；不用 AI 生成视频，避免手指数量/方向出错。验收标准：动画手每个音的手指与指法数字一致、双手同时显示、慢速下能看清穿跨指。原型只判断音高顺序，节奏和音色还是要靠老师把关。",
+    levelSmall: function(hands, octaves){ return hands + " · " + octaves; },
+    levelOctaves: function(n){ return n === 1 ? "一个八度" : "两个八度"; },
+    levelHandsTogether: "双手 HT",
+    levelHandsSeparately: "分手 HS",
+    levelHandsMixed: "双手/分手",
+    levelOnly: function(types){ return "只有：" + types; },
     playNote: function(name){ return "弹 " + name; },
     ready: function(first){ return "准备好了就开始弹：先上行到最高音，再下行回来。第一个音是 " + first + "。"; },
     correct: function(heard, next, downStart){
@@ -491,7 +548,7 @@ var STR = {
       return "这里应该是 " + expected + "，但听到的是 " + heard + "。别急，再弹一次 " + expected + "。";
     },
     skippedFb: function(next){ return "跳过了。下一个：" + next + "。"; },
-    demoListen: "听示范：跟着蓝色高亮的音，一起在心里唱出来。",
+    demoListen: "听示范：看键盘高亮的键和上面的指法数字（左手蓝、右手橙），跟着一起在心里唱出来。",
     demoDone: function(first){ return "示范听完了，轮到你弹。第一个音是 " + first + "。"; },
     finishPerfectFb: "全对 ✓ 完成！",
     finishWrongFb: function(n){ return "完成啦，有 " + n + " 处弹错了，看看下面的清单。"; },
@@ -518,7 +575,7 @@ var STR = {
   },
   en: {
     title: "Piano Technical Practice",
-    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
+    intro: "Practising <strong>technical</strong> work in two steps: first <strong>sequential practice</strong> — work through the list in book order and tick each one off; once they're mastered, switch to <strong>random questions</strong>, examiner-style spot checks to get ready for the exam. Listen to the prompt, then play in the order shown below — the app listens to every note, turns correct notes green, and tells you exactly where a wrong note happened. Level 6 now covers the full technical list: formula pattern, chromatic scales, broken/solid dominant-7th and diminished-7th chords, and arpeggios. Demos play at exam tempo by default (the metronome mark shows on the prompt card); switch to Slow while learning, then back to exam tempo once it's secure. During the demo the keyboard lights up each note with its fingering number (left hand blue, right hand amber; both hands shown for hands-together exercises), and the note chips below show both hands' fingering too. Acoustic piano at home? Use the microphone. Digital piano? Choose MIDI — key presses are judged directly, with zero error. UI and prompt voice can each be switched between Chinese and English at the top.",
     stepLevel: "Choose a level",
     stepExercise: "Choose exercise and mode",
     scaleMain: "Scales", scaleSub: "音阶",
@@ -599,12 +656,17 @@ var STR = {
     },
     midiHint: "Connect the digital piano to the computer/tablet with a USB cable, or pair a Bluetooth MIDI keyboard in system Bluetooth settings first, then tap connect here. Once connected, key presses are judged directly — hands together included. Web pages on iPhone / iPad can't use MIDI; the full Mode B experience will come with the future native app.",
     micHint: "Put the phone/tablet beside the piano and <strong>play one note at a time</strong>, each note clear before the next — judging is faster now and keeps up at moderate speeds; for full exam speed, MIDI is still best. Hands an octave apart share note names, so that works too. Audio is analysed only in this browser — nothing is uploaded.",
-    kbTitle: "🎹 On-screen keyboard (try this without a piano)",
+    kbTitle: "🎹 Keyboard demo & practice (highlight + fingering)",
     hintOn: "Next-note hint: On",
     hintOff: "Next-note hint: Off",
-    kbHint: "Tap the keys to play — judging is exactly the same as with the microphone or MIDI. The orange dot marks the next note; turn the hint off to simulate the exam.",
-    foot: "Questions follow the RCM (Royal Conservatory of Music) 2022 Piano Syllabus: two-octave scales at Levels 1–6 (hands separately at Levels 1–2, hands together at Levels 3–6); broken triads in root position and inversions, position by position (one octave hands separately at Levels 1–2, two octaves hands separately at Level 3, two octaves hands together at Levels 4–6, ending I–V–I, i–V–i in minor, at Levels 5–6); Level 6 also includes formula pattern, chromatic scales, broken/solid dominant-7th and leading-tone diminished-7th chords, and tonic/dominant-7th/diminished-7th arpeggios. Solid chords are judged by their lowest note only. This prototype only judges pitch order — fingering, rhythm and tone still need a teacher's ear.",
-    levelSmall: function(hands){ return hands + " · two octaves"; },
+    kbHint: "Tap “Play a demo” and the keyboard lights up each note in time with the sound; the number on the key is the fingering (1=thumb … 5=pinky). Hands-together exercises show the left hand an octave below the right; hands-separately exercises show both hands' fingering on the same key — practise each hand in turn. You can also tap the keys to play, with exactly the same judging as the microphone or MIDI. When no demo is playing, the outlined number hints the next note and its finger; turn the hint off to simulate the exam.",
+    foot: "Questions follow the RCM (Royal Conservatory of Music) 2022 Piano Syllabus: two-octave scales at Levels 1–6 (hands separately at Levels 1–2, hands together at Levels 3–6); broken triads in root position and inversions, position by position (one octave hands separately at Levels 1–2, two octaves hands separately at Level 3, two octaves hands together at Levels 4–6, ending I–V–I, i–V–i in minor, at Levels 5–6); Level 6 also includes formula pattern, chromatic scales, broken/solid dominant-7th and leading-tone diminished-7th chords, and tonic/dominant-7th/diminished-7th arpeggios. Solid chords are judged by their lowest note only. Fingering numbers are the standard teaching fingerings (per-key scale fingerings, chord-position shapes for broken chords, root-position arpeggio patterns); a teacher may adjust them for the child's hand. Animated-demo design for a later version: this version uses the mature-product approach (animated keyboard highlight + fingering numbers); a later version adds a 2D/3D animated hand showing how the fingers move, reusing this version's per-note left/right fingering data as the ground truth, locked in sync with the demo sound and highlight at both slow and exam tempo, with thumb-under and finger-over crossings clearly visible; no AI-generated video, so finger count and direction can never be wrong. Acceptance: the animated finger matches the fingering number on every note, both hands shown together, crossings readable at slow tempo. This prototype only judges pitch order — rhythm and tone still need a teacher's ear.",
+    levelSmall: function(hands, octaves){ return hands + " · " + octaves; },
+    levelOctaves: function(n){ return n === 1 ? "one octave" : "two octaves"; },
+    levelHandsTogether: "HT hands together",
+    levelHandsSeparately: "HS hands separately",
+    levelHandsMixed: "HT/HS",
+    levelOnly: function(types){ return "Only: " + types; },
     playNote: function(name){ return "Play " + name; },
     ready: function(first){ return "Start when ready: play up to the top note, then back down. First note: " + first + "."; },
     correct: function(heard, next, downStart){
@@ -614,7 +676,7 @@ var STR = {
       return "This should be " + expected + ", but we heard " + heard + ". Take your time and play " + expected + " again.";
     },
     skippedFb: function(next){ return "Skipped. Next: " + next + "."; },
-    demoListen: "Listen to the demo: follow the blue notes and sing along in your head.",
+    demoListen: "Listen to the demo: watch the lit keys and the fingering numbers on them (left hand blue, right hand amber), and sing along in your head.",
     demoDone: function(first){ return "Demo finished — your turn. First note: " + first + "."; },
     finishPerfectFb: "All correct ✓ Done!",
     finishWrongFb: function(n){ return "Finished — " + n + (n === 1 ? " spot" : " spots") + " to practise. See the list below."; },
@@ -873,6 +935,165 @@ function buildSequence(skill){
   return brokenChordNotes(skill, tonic); /* triad, dom7, dim7 */
 }
 
+/* ---------- Fingering (standard teaching fingerings) ----------
+   Every sequence note gets .rh / .lh: a finger number (1=thumb … 5=pinky),
+   or an array aligned with chordRels for solid chords. Data is kept in
+   these tables so a teacher's preferred fingering can replace a row
+   without touching the logic. Descending = ascending fingers in reverse,
+   except C♯ melodic minor RH (see below). */
+
+/* Scale patterns: cycle = fingers for degrees 1–7 repeating each octave;
+   start = special first-note finger (LH pinky/4th at the bottom);
+   top = turnaround finger on the highest tonic. */
+var SCALE_PATTERNS = {
+  rhStd:     { cycle:[1,2,3,1,2,3,4], top:5 },  /* C G D A E B major; A E D G C B minor */
+  rhF:       { cycle:[1,2,3,4,1,2,3], top:4 },  /* F major/minor (4 on B♭) */
+  rhBb:      { cycle:[4,1,2,3,1,2,3], top:4 },  /* B♭ major (4 on B♭) */
+  rhEb:      { cycle:[3,1,2,3,4,1,2], top:3 },  /* E♭ major (4 on B♭) */
+  rhAb:      { cycle:[3,4,1,2,3,1,2], top:3 },  /* A♭ major (4 on B♭) */
+  rhDb:      { cycle:[2,3,1,2,3,4,1], top:2 },  /* D♭ major (thumbs on F, C) */
+  rhCsMinor: { cycle:[3,4,1,2,3,1,2], top:3 },  /* C♯ minor (thumbs on E, A) */
+  lhStd:     { cycle:[1,4,3,2,1,3,2], start:5, top:1 },
+  lhB:       { cycle:[1,3,2,1,4,3,2], start:4, top:1 }, /* B major/minor (thumbs on E, B) */
+  lhFlat:    { cycle:[3,2,1,4,3,2,1], top:3 }  /* B♭ E♭ A♭ D♭ major; C♯ minor */
+};
+function scalePattern(skill, hand){
+  var key = skill.tonic + "|" + skill.mode;
+  if(hand === "rh"){
+    if(key === "F|major" || key === "F|minor") return SCALE_PATTERNS.rhF;
+    if(key === "B♭|major") return SCALE_PATTERNS.rhBb;
+    if(key === "E♭|major") return SCALE_PATTERNS.rhEb;
+    if(key === "A♭|major") return SCALE_PATTERNS.rhAb;
+    if(key === "D♭|major") return SCALE_PATTERNS.rhDb;
+    if(key === "C♯|minor") return SCALE_PATTERNS.rhCsMinor;
+    return SCALE_PATTERNS.rhStd;
+  }
+  if(key === "B|major" || key === "B|minor") return SCALE_PATTERNS.lhB;
+  if(skill.tonic.indexOf("♭") >= 0 || key === "C♯|minor") return SCALE_PATTERNS.lhFlat;
+  return SCALE_PATTERNS.lhStd;
+}
+/* Finger for scale degree d (0 = bottom tonic … 14 = top tonic, two
+   octaves) on the way up; the way down reuses the same finger per degree. */
+function scaleFingerAt(pattern, d){
+  if(d === 14) return pattern.top;
+  if(d === 0 && pattern.start) return pattern.start;
+  return pattern.cycle[d % 7];
+}
+/* C♯ melodic minor RH ascending: raised 6th/7th (A♯–B♯) would put the
+   thumb on A♯ with the normal pattern, so the standard melodic fingering
+   shifts (…G♯3 A♯4 B♯1 C♯2…). Descending is natural minor, normal fingers. */
+var CS_MELODIC_RH_UP = [3,4,1,2,3,4,1,2,3,1,2,3,4,1,2];
+
+function chromaticFinger(pc, hand){
+  if([1,3,6,8,10].indexOf(pc) >= 0) return 3;      /* 3 on every black key */
+  if(hand === "rh") return (pc === 5 || pc === 0) ? 2 : 1;  /* RH: 2 on F, C */
+  return (pc === 4 || pc === 11) ? 2 : 1;                  /* LH: 2 on E, B */
+}
+
+/* Broken/solid chord position shapes (bottom note first). Triads change
+   the middle finger with the inversion; seventh chords keep one shape. */
+var TRIAD_POS_RH = [[1,3,5],[1,2,5],[1,3,5]];
+var TRIAD_POS_LH = [[5,3,1],[5,3,1],[5,2,1]];
+var SEVENTH_POS_RH = [1,2,3,5];
+var SEVENTH_POS_LH = [5,3,2,1];
+
+/* Root-position arpeggio, two octaves ascending (descending reverses).
+   Tonic triads follow the root-colour rule; dominant/diminished 7ths are
+   tabled by key because the thumb landmark moves (F♯7 / A♭7 and the four
+   leading-tone diminished 7ths of Level 6). */
+function arpeggioFingers(skill){
+  if(skill.sub === "dom7"){
+    if(skill.tonic === "B")  /* F♯7: thumbs on E */
+      return { rh:[2,3,4,1,2,3,4,1,2], lh:[4,3,2,1,4,3,2,1,4] };
+    if(skill.tonic === "D♭") /* A♭7: RH thumb on C, LH thumb on C */
+      return { rh:[4,1,2,3,4,1,2,3,4], lh:[2,1,4,3,2,1,4,3,2] };
+    /* D7 (in G), B7 (in E): white-key root */
+    return { rh:[1,2,3,4,1,2,3,4,5], lh:[5,4,3,2,1,4,3,2,1] };
+  }
+  if(skill.sub === "dim7"){
+    if(skill.tonic === "G")  /* F♯°7: thumbs on A */
+      return { rh:[4,1,2,3,4,1,2,3,4], lh:[2,1,4,3,2,1,4,3,2] };
+    if(skill.tonic === "C♯") /* B♯°7 (=C°7 pitches): thumbs on A */
+      return { rh:[2,3,4,1,2,3,4,1,2], lh:[4,3,2,1,4,3,2,1,4] };
+    /* D♯°7 (in E minor), A♯°7 (in B minor): thumbs on A / E */
+    return { rh:[3,4,1,2,3,4,1,2,3], lh:[3,2,1,4,3,2,1,4,3] };
+  }
+  var tonicPc = parseTonic(skill.tonic).pc;
+  if([1,3,6,8,10].indexOf(tonicPc) >= 0){
+    /* Black-key root (D♭ major, C♯ minor): thumb on the white third. */
+    return { rh:[2,1,2,4,1,2,4], lh:[2,1,4,2,1,4,2] };
+  }
+  var thirdPc = (tonicPc + (skill.mode === "major" ? 4 : 3)) % 12;
+  var thirdBlack = [1,3,6,8,10].indexOf(thirdPc) >= 0;
+  return {
+    rh:[1,2,3,1,2,3,5],
+    lh: thirdBlack ? [5,3,2,1,3,2,1] : [5,4,2,1,4,2,1]
+  };
+}
+
+function attachFingering(skill, seq){
+  var k;
+  if(skill.type === "scale" || skill.type === "formula"){
+    var rhP = scalePattern(skill, "rh"), lhP = scalePattern(skill, "lh");
+    var csMelodic = skill.tonic === "C♯" && skill.form === "melodic";
+    seq.forEach(function(note, idx){
+      var degree = idx <= 14 ? idx : 28 - idx; /* up 0–14, then down 13–0 */
+      note.rh = (csMelodic && idx <= 14)
+        ? CS_MELODIC_RH_UP[degree] : scaleFingerAt(rhP, degree);
+      note.lh = scaleFingerAt(lhP, degree);
+    });
+    return;
+  }
+  if(skill.type === "chromatic"){
+    seq.forEach(function(note){
+      note.rh = chromaticFinger(note.pc, "rh");
+      note.lh = chromaticFinger(note.pc, "lh");
+    });
+    return;
+  }
+  if(skill.type === "arpeggio"){
+    var fingers = arpeggioFingers(skill), upLen = fingers.rh.length;
+    seq.forEach(function(note, idx){
+      var pos = idx < upLen ? idx : 2 * (upLen - 1) - idx;
+      note.rh = fingers.rh[pos];
+      note.lh = fingers.lh[pos];
+    });
+    return;
+  }
+  /* Broken triads / 7ths and solid chords: position-by-position shapes,
+     mirroring brokenChordNotes / solidChordNotes order, then the cadence. */
+  var n = chordTones(skill).length, top = n * skill.octaves, idx2 = 0;
+  function posFingers(position){
+    if(n === 3)
+      return { rh:TRIAD_POS_RH[position % 3], lh:TRIAD_POS_LH[position % 3] };
+    return { rh:SEVENTH_POS_RH, lh:SEVENTH_POS_LH };
+  }
+  function assignBroken(position, descending){
+    var f = posFingers(position);
+    for(var t = 0; t < n; t++){
+      var tone = descending ? n - 1 - t : t;
+      seq[idx2].rh = f.rh[tone];
+      seq[idx2].lh = f.lh[tone];
+      idx2++;
+    }
+  }
+  function assignSolid(position){
+    var f = posFingers(position);
+    seq[idx2].rh = f.rh.slice();
+    seq[idx2].lh = f.lh.slice();
+    idx2++;
+  }
+  for(k = 0; k <= top; k++)
+    (skill.type === "solid" ? assignSolid : assignBroken)(k, false);
+  for(k = top - 1; k >= 0; k--)
+    (skill.type === "solid" ? assignSolid : assignBroken)(k, true);
+  while(idx2 < seq.length){ /* I–V–I cadence: root-position triad shape */
+    seq[idx2].rh = TRIAD_POS_RH[0].slice();
+    seq[idx2].lh = TRIAD_POS_LH[0].slice();
+    idx2++;
+  }
+}
+
 function skillPool(level, type){
   var L = LEVELS[level], pool = [], i, j;
   function add(tonic, mode, form, sub, hands, handsCn, octaves, cadence){
@@ -1113,7 +1334,7 @@ var els = {
   micBtn:$("micBtn"), micError:$("micError"), meterBar:$("meterBar"), micHint:$("micHint"),
   inputSeg:$("inputSeg"), micPanel:$("micPanel"), midiPanel:$("midiPanel"),
   midiBtn:$("midiBtn"), midiStatus:$("midiStatus"), midiDevices:$("midiDevices"), midiHint:$("midiHint"),
-  keyboard:$("keyboard")
+  keyboard:$("keyboard"), keyboardCard:$("keyboardCard"), demoBtn2:$("demoBtn2")
 };
 
 /* ---------- Speech (prompt voice language) ---------- */
@@ -1173,15 +1394,39 @@ function playTone(midi, dur){
 }
 
 /* ---------- Rendering ---------- */
+/* Level-button sublabel for the currently selected exercise type, derived
+   from that type's actual pool at the level (hands + octaves), so it can
+   never drift from what the prompt/demo do: e.g. Level 3 scales are HT two
+   octaves but broken triads are HS two octaves, Levels 1-2 broken triads
+   are HS one octave, and Level 6 solid chords mix HT (tonic triads) with
+   HS (dominant/diminished 7ths). A level that doesn't offer the selected
+   type (the Level 6-only types at Levels 1-5) lists what it does offer
+   instead of implying the selected type exists there. */
+function levelSublabel(lv){
+  var offered = typesForLevel(lv);
+  if(!offered.some(function(x){ return x.id === state.type; }))
+    return t().levelOnly(offered.map(function(x){
+      return t()[x.id + "Main"];
+    }).join(" · "));
+  var handsList = [], octavesList = [];
+  skillPool(lv, state.type).forEach(function(s){
+    if(handsList.indexOf(s.hands) < 0) handsList.push(s.hands);
+    if(octavesList.indexOf(s.octaves) < 0) octavesList.push(s.octaves);
+  });
+  var hands = handsList.length > 1 ? t().levelHandsMixed
+    : handsList[0] === "hands together" ? t().levelHandsTogether
+    : t().levelHandsSeparately;
+  var octaves = octavesList.map(function(n){ return t().levelOctaves(n); }).join(" / ");
+  return t().levelSmall(hands, octaves);
+}
 function renderLevels(){
   els.levelPills.innerHTML = "";
   [1,2,3,4,5,6].forEach(function(lv){
     var b = document.createElement("button");
     b.type = "button"; b.className = "pill";
     b.setAttribute("aria-pressed", lv === state.level ? "true" : "false");
-    var hands = state.lang === "zh" ? LEVELS[lv].handsCn : LEVELS[lv].hands;
     b.innerHTML = '<span class="big">Level ' + lv + '</span><span class="small">' +
-      t().levelSmall(hands) + "</span>";
+      levelSublabel(lv) + "</span>";
     b.addEventListener("click", function(){
       if(state.level === lv) return;
       state.level = lv;
@@ -1210,6 +1455,7 @@ function renderTypes(){
     b.addEventListener("click", function(){
       if(state.type === x.id) return;
       state.type = x.id;
+      renderLevels(); /* sublabels follow the selected exercise type */
       renderTypes();
       refreshPool(true);
     });
@@ -1309,6 +1555,8 @@ function setSkill(skill, announce){
   stopDemo();
   state.skill = skill;
   state.seq = buildSequence(skill);
+  attachFingering(skill, state.seq);
+  state.handsTogether = skill.hands === "hands together";
   var tonicPc = parseTonic(skill.tonic).pc;
   state.tonicMidi = 53 + ((tonicPc - 5) % 12 + 12) % 12; /* tonic between F3 and E4 */
   /* Inversion-climbing chords reach well above two octaves (e.g. dominant
@@ -1378,7 +1626,20 @@ function renderChips(){
   state.seq.forEach(function(note, i){
     var c = document.createElement("span");
     c.className = "chip" + (note.chord ? " chord" : "");
-    c.id = "chip-" + i; c.textContent = note.name;
+    c.id = "chip-" + i;
+    var nameSpan = document.createElement("span");
+    nameSpan.textContent = note.name;
+    c.appendChild(nameSpan);
+    /* Fingering under the note: LH (blue) then RH (amber). Solid chords
+       show the whole shape, e.g. L5·3·1 R1·3·5. */
+    var fingers = document.createElement("span");
+    fingers.className = "chip-fingers";
+    var fl = document.createElement("span"); fl.className = "fl";
+    fl.textContent = "L" + (Array.isArray(note.lh) ? note.lh.join("·") : note.lh);
+    var fr = document.createElement("span"); fr.className = "fr";
+    fr.textContent = "R" + (Array.isArray(note.rh) ? note.rh.join("·") : note.rh);
+    fingers.appendChild(fl); fingers.appendChild(fr);
+    c.appendChild(fingers);
     if(note.dir === "cadence"){ hasCadence = true; els.chipsCadence.appendChild(c); }
     else (note.dir === "up" ? els.chipsUp : els.chipsDown).appendChild(c);
   });
@@ -1403,7 +1664,7 @@ function refreshChipStates(demoIdx){
       c.appendChild(m);
     }
   });
-  markNextKey();
+  renderKeyHighlights(demoIdx);
 }
 function updateProgress(){
   els.statDone.textContent = state.done;
@@ -1482,7 +1743,7 @@ function applyLang(){
     b.querySelector(".sub").textContent = isMic ? t().micModeSub : t().midiModeSub;
   });
   els.speakBtn.textContent = t().speakAgain;
-  els.demoBtn.textContent = state.demoPlaying ? t().stopDemo : t().demo;
+  renderDemoButtons();
   els.voiceBtn.textContent = state.voice ? t().voiceOn : t().voiceOff;
   els.resetBtn.textContent = t().reset;
   els.skipBtn.textContent = t().skip;
@@ -1507,13 +1768,24 @@ function applyLang(){
 }
 
 /* ---------- Keyboard ---------- */
-var keyEls = {};
+var keyEls = {}; /* midi -> {el, badgeL, badgeR} */
 function isBlack(midi){ return [1,3,6,8,10].indexOf(((midi % 12) + 12) % 12) >= 0; }
+function makeBadges(el){
+  var badgeL = document.createElement("span");
+  badgeL.className = "finger-badge bl";
+  var badgeR = document.createElement("span");
+  badgeR.className = "finger-badge br";
+  el.appendChild(badgeL); el.appendChild(badgeR);
+  return { badgeL:badgeL, badgeR:badgeR };
+}
 function renderKeyboard(){
   els.keyboard.innerHTML = ""; keyEls = {};
-  /* Cover the pattern's full range (inversion-climbing chords go higher). */
+  /* Cover the pattern's full range (inversion-climbing chords go higher).
+     Hands together: the left hand plays an octave below the right, so the
+     keyboard extends an octave lower to show both hands. */
   var rels = state.seq.map(function(n){ return n.rel; });
-  var start = state.tonicMidi + Math.min.apply(null, rels);
+  var start = state.tonicMidi + Math.min.apply(null, rels) -
+    (state.handsTogether ? 12 : 0);
   var end = state.tonicMidi + Math.max.apply(null, rels);
   if(end - start < 24) end = start + 24;
   if(isBlack(start)) start -= 1;
@@ -1526,11 +1798,18 @@ function renderKeyboard(){
     b.type = "button"; b.className = "wkey" + (midi % 12 === parseTonic(state.skill.tonic).pc ? " tonic" : "");
     b.setAttribute("aria-label", t().playNote(pcName(midi % 12)));
     var lab = document.createElement("span"); lab.className = "lab";
-    lab.textContent = pcName(midi % 12) + (midi % 12 === 0 ? (Math.floor(midi / 12) - 1) : "");
+    /* Wide hands-together keyboards: label only C and the tonic so the
+       note names don't crowd out the fingering badges. */
+    var showLab = whites.length <= 18 || midi % 12 === 0 ||
+      midi % 12 === parseTonic(state.skill.tonic).pc;
+    lab.textContent = showLab
+      ? pcName(midi % 12) + (midi % 12 === 0 ? (Math.floor(midi / 12) - 1) : "")
+      : "";
     b.appendChild(lab);
+    var badges = makeBadges(b);
     bindKey(b, midi);
     els.keyboard.appendChild(b);
-    keyEls[midi] = b;
+    keyEls[midi] = { el:b, badgeL:badges.badgeL, badgeR:badges.badgeR };
   });
   var whiteW = 100 / whites.length;
   for(m = start; m <= end; m++){
@@ -1541,11 +1820,12 @@ function renderKeyboard(){
     b2.style.left = "calc(8px + (100% - 16px) * " + (whitesBefore * whiteW / 100) + ")";
     b2.style.width = "calc((100% - 16px) * " + (whiteW * 0.62 / 100) + ")";
     b2.setAttribute("aria-label", t().playNote(pcName(m % 12)));
+    var badges2 = makeBadges(b2);
     bindKey(b2, m);
     els.keyboard.appendChild(b2);
-    keyEls[m] = b2;
+    keyEls[m] = { el:b2, badgeL:badges2.badgeL, badgeR:badges2.badgeR };
   }
-  markNextKey();
+  renderKeyHighlights();
 }
 function bindKey(el, midi){
   el.addEventListener("pointerdown", function(ev){
@@ -1556,15 +1836,56 @@ function bindKey(el, midi){
   });
 }
 function pressKeyVisual(midi){
-  var el = keyEls[midi]; if(!el) return;
-  el.classList.add("pressed");
-  setTimeout(function(){ el.classList.remove("pressed"); }, 320);
+  var key = keyEls[midi]; if(!key) return;
+  key.el.classList.add("pressed");
+  setTimeout(function(){ key.el.classList.remove("pressed"); }, 320);
 }
-function markNextKey(){
-  Object.keys(keyEls).forEach(function(k){ keyEls[k].classList.remove("next"); });
+/* Highlight one sequence note on the keyboard with fingering badges.
+   kind = "demo" (filled, while the demo sounds) or "hint" (outlined,
+   next-note hint). Hands together: LH key an octave below RH. Hands
+   separately: both badges on the same key, LH left / RH right. */
+function highlightNote(note, kind){
+  var rels = note.chord ? note.chordRels : [note.rel];
+  rels.forEach(function(rel, t){
+    var rhFinger = note.chord ? note.rh[t] : note.rh;
+    var lhFinger = note.chord ? note.lh[t] : note.lh;
+    var rhMidi = state.tonicMidi + rel;
+    var lhMidi = state.handsTogether ? rhMidi - 12 : rhMidi;
+    var rhKey = keyEls[rhMidi], lhKey = keyEls[lhMidi];
+    if(rhKey){
+      rhKey.el.classList.add(kind + (lhMidi === rhMidi ? "-both" : "-rh"));
+      rhKey.badgeR.textContent = rhFinger;
+      rhKey.badgeR.className = "finger-badge br show" +
+        (kind === "hint" ? " hint-style" : "") +
+        (lhMidi === rhMidi ? " pair-r" : "");
+    }
+    if(lhKey){
+      if(lhMidi !== rhMidi) lhKey.el.classList.add(kind + "-lh");
+      lhKey.badgeL.textContent = lhFinger;
+      lhKey.badgeL.className = "finger-badge bl show" +
+        (kind === "hint" ? " hint-style" : "") +
+        (lhMidi === rhMidi ? " pair-l" : "");
+    }
+  });
+}
+function clearKeyHighlights(){
+  Object.keys(keyEls).forEach(function(k){
+    var key = keyEls[k];
+    key.el.classList.remove("demo-rh","demo-lh","demo-both",
+      "hint-rh","hint-lh","hint-both");
+    key.badgeL.className = "finger-badge bl";
+    key.badgeR.className = "finger-badge br";
+  });
+}
+/* Demo note wins; otherwise the next-note hint (if on) shows the finger. */
+function renderKeyHighlights(demoIdx){
+  clearKeyHighlights();
+  if(demoIdx != null && state.seq[demoIdx]){
+    highlightNote(state.seq[demoIdx], "demo");
+    return;
+  }
   if(!state.hint || state.finished || state.idx >= state.seq.length) return;
-  var midi = state.tonicMidi + state.seq[state.idx].rel;
-  if(keyEls[midi]) keyEls[midi].classList.add("next");
+  highlightNote(state.seq[state.idx], "hint");
 }
 function pcName(pc){
   return (usesFlats(state.skill) ? FLAT_NAMES : SHARP_NAMES)[pc];
@@ -1647,11 +1968,16 @@ function flashHeard(name, ok){
 
 /* ---------- Demo playback (exam tempo by default; slow = 60%) ---------- */
 var demoTimer = null;
+function renderDemoButtons(){
+  var label = state.demoPlaying ? t().stopDemo : t().demo;
+  els.demoBtn.textContent = label;
+  els.demoBtn2.textContent = label;
+}
 function stopDemo(){
   if(demoTimer){ clearTimeout(demoTimer); demoTimer = null; }
   if(state.demoPlaying){
     state.demoPlaying = false;
-    els.demoBtn.textContent = t().demo;
+    renderDemoButtons();
     if(state.heardMode === "demo"){
       state.heardMode = mic.on ? "listening" : "idle";
       renderHeardHz();
@@ -1663,7 +1989,14 @@ function playDemo(){
   if(state.demoPlaying){ stopDemo(); return; }
   ensureAudio();
   state.demoPlaying = true;
-  els.demoBtn.textContent = t().stopDemo;
+  renderDemoButtons();
+  /* The animated keyboard sits below the prompt card: bring it into view
+     so the highlight + fingering numbers are actually seen. */
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  els.keyboardCard.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth", block:"center"
+  });
   setFeedback("demoListen", [], "");
   var i = 0;
   function step(){
@@ -1682,10 +2015,19 @@ function playDemo(){
       note.chordRels.forEach(function(rel){
         playTone(state.tonicMidi + rel, dur);
         pressKeyVisual(state.tonicMidi + rel);
+        if(state.handsTogether){
+          playTone(state.tonicMidi + rel - 12, dur);
+          pressKeyVisual(state.tonicMidi + rel - 12);
+        }
       });
     } else {
       playTone(state.tonicMidi + note.rel, dur);
       pressKeyVisual(state.tonicMidi + note.rel);
+      if(state.handsTogether){
+        /* Left hand sounds an octave below, as in the exam room. */
+        playTone(state.tonicMidi + note.rel - 12, dur);
+        pressKeyVisual(state.tonicMidi + note.rel - 12);
+      }
     }
     els.heardNote.textContent = note.name;
     state.heardMode = "demo";
@@ -1993,6 +2335,7 @@ els.speakBtn.addEventListener("click", function(){
   state.voice = was;
 });
 els.demoBtn.addEventListener("click", playDemo);
+els.demoBtn2.addEventListener("click", playDemo);
 els.tempoSeg.querySelectorAll("button").forEach(function(b){
   b.addEventListener("click", function(){
     if(state.demoSpeed === b.dataset.speed) return;
@@ -2010,7 +2353,7 @@ els.hintBtn.addEventListener("click", function(){
   state.hint = !state.hint;
   this.textContent = state.hint ? t().hintOn : t().hintOff;
   this.setAttribute("aria-pressed", state.hint ? "true" : "false");
-  markNextKey();
+  renderKeyHighlights();
 });
 els.resetBtn.addEventListener("click", function(){ setSkill(state.skill, false); });
 els.skipBtn.addEventListener("click", skipNote);
