@@ -63,6 +63,15 @@
     color:var(--chip-ink);font-size:15px;
   }
   .lang-seg button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
+  /* Voice test + diagnostics: screenshot-friendly status under the voice settings */
+  .voice-test{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+  .voice-test button{background:var(--primary);color:var(--primary-ink);border-radius:999px;padding:10px 20px}
+  .voice-status{
+    flex:1 1 280px;min-width:0;margin:0;background:var(--chip);color:var(--chip-ink);
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    font-size:13.5px;line-height:1.65;font-weight:600;
+    white-space:pre-wrap;word-break:break-word;
+  }
 
   .pills{display:flex;flex-wrap:wrap;gap:10px}
   .pill{flex:1 1 96px;min-width:0;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 6px;text-align:center;line-height:1.25}
@@ -304,6 +313,10 @@
         <button type="button" data-vlang="en" aria-pressed="true">English</button>
         <button type="button" data-vlang="zh" aria-pressed="false">中文</button>
       </div>
+    </div>
+    <div class="voice-test">
+      <button type="button" id="testVoiceBtn">🔊 测试语音 Test voice</button>
+      <p class="voice-status" id="voiceStatus" aria-live="polite">语音状态 Voice status：还没测试，点「测试语音」听有没有声音。Not tested yet — tap Test voice and listen.</p>
     </div>
   </div>
 
@@ -1323,6 +1336,7 @@ function t(){ return STR[state.lang]; }
 var $ = function(id){ return document.getElementById(id); };
 var els = {
   introText:$("introText"), uiLangSeg:$("uiLangSeg"), voiceLangSeg:$("voiceLangSeg"),
+  testVoiceBtn:$("testVoiceBtn"), voiceStatus:$("voiceStatus"),
   levelPills:$("levelPills"), typeSeg:$("typeSeg"), modeSeg:$("modeSeg"),
   promptCard:$("promptCard"),
   promptWho:$("promptWho"), promptMain:$("promptMain"), promptSub:$("promptSub"),
@@ -1347,94 +1361,151 @@ var els = {
 };
 
 /* ---------- Speech (prompt voice language) ---------- */
-/* Chrome/Android quirks that made announcements silently vanish:
-   - cancel() immediately followed by speak() can swallow the new utterance
-     (sequential mode hits this constantly: tapping "next" while the praise
-     or previous prompt is still speaking), so when something is already
-     speaking we cancel and defer the new utterance by 250ms — 90ms proved
-     too short on a real phone. When idle we speak synchronously, which also
-     keeps the tap's user-activation for browsers that require it;
-   - even then an utterance can be swallowed: it errors as canceled/
-     interrupted, ends almost instantly without speaking, or never starts
-     while the engine sits idle. All three are detected and retried once
-     (token-guarded, so a superseded utterance or voice-off never retries);
-   - an utterance with no surviving reference can be garbage-collected
-     mid-speech, so the current one is retained in `liveUtterance`;
-   - synthesis can sit in a paused state, so resume() before speaking. */
-var liveUtterance = null, speechToken = 0, speechActive = false;
+/* Deliberately the simple original implementation that worked on the
+   user's Android Chrome: cancel whatever is speaking, then speak the new
+   utterance immediately, in the same tap handler. A later version added
+   deferral after cancel, token guards, swallow-detection retries and a
+   watchdog — and voice announcements went silent on the real phone, so
+   all of that complexity was removed again. Keep this simple.
+   The only additions to the original are diagnostic: speak() accepts an
+   optional onDiag callback reporting support/voice/events for the
+   "Test voice" button, and the current utterance is retained in
+   liveUtterance (an utterance with no surviving reference can be
+   garbage-collected mid-speech). Neither changes what is spoken. */
+var liveUtterance = null, speechActive = false, voiceTestSeq = 0;
 function cancelSpeech(){
-  speechToken++; /* invalidate any deferred utterance */
+  liveUtterance = null;
   speechActive = false;
   if("speechSynthesis" in window){
     try{ window.speechSynthesis.cancel(); }catch(e){}
   }
 }
-/* force=true speaks even when the voice toggle is off ("hear it again"). */
-function speak(text, lang, force){
-  if((!state.voice && !force) || !("speechSynthesis" in window)) return;
-  lang = lang || state.voiceLang;
-  var token = ++speechToken;
-  var retried = false;
-  function retry(){
-    if(retried || token !== speechToken) return; /* superseded or voice off */
-    retried = true;
-    try{ window.speechSynthesis.cancel(); }catch(e){}
-    setTimeout(utter, 250);
+function speechSupported(){
+  return "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+}
+/* Original voice selection: exact lang match, else first voice in the
+   same primary language (en-GB for en-US), else null — in which case
+   u.voice is left unset and the engine's own default voice speaks,
+   rather than assigning a voice in the wrong language. */
+function pickVoice(langCode){
+  if(!speechSupported()) return null;
+  var voices = [];
+  try{ voices = window.speechSynthesis.getVoices() || []; }catch(e){}
+  var want = langCode.toLowerCase(), fallback = null;
+  for(var i = 0; i < voices.length; i++){
+    var vl = (voices[i].lang || "").toLowerCase().replace("_", "-");
+    if(vl === want) return voices[i];
+    if(!fallback && vl.indexOf(want.slice(0, 2)) === 0) fallback = voices[i];
   }
-  function utter(){
-    if(token !== speechToken) return; /* superseded or voice turned off */
-    try{
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = lang === "zh" ? "zh-CN" : "en-US";
-      u.rate = lang === "zh" ? 0.95 : 0.92;
-      var voices = window.speechSynthesis.getVoices();
-      var want = u.lang.toLowerCase(), fallback = null;
-      for(var i = 0; i < voices.length; i++){
-        var vl = (voices[i].lang || "").toLowerCase().replace("_", "-");
-        if(vl === want){ u.voice = voices[i]; fallback = null; break; }
-        if(!fallback && vl.indexOf(want.slice(0, 2)) === 0) fallback = voices[i];
-      }
-      if(fallback) u.voice = fallback;
-      liveUtterance = u;
-      speechActive = true;
-      var startedAt = 0, calledAt = 0;
-      function done(){ if(liveUtterance === u){ liveUtterance = null; speechActive = false; } }
-      u.onstart = function(){ startedAt = Date.now(); };
-      u.onend = function(){
-        var spokeMs = Date.now() - (startedAt || calledAt || Date.now());
-        done();
-        /* Ended almost instantly = swallowed, not spoken: say it once more.
-           A real prompt takes well over a second, so this can't double-speak
-           a prompt that actually played (even if onstart never fired). */
-        if(spokeMs < 350 && text.length > 12) retry();
-      };
-      u.onerror = function(){ done(); retry(); };
-      /* Safety net: onend does not always fire; don't block mic judging forever. */
-      setTimeout(done, Math.min(20000, text.length * 220 + 3000));
-      /* Watchdog: never started and the engine is idle = swallowed. If the
-         engine says it is speaking, trust it even if onstart was missed. */
-      setTimeout(function(){
-        if(token !== speechToken || startedAt || liveUtterance !== u) return;
-        try{
-          if(window.speechSynthesis.paused) window.speechSynthesis.resume();
-          if(!window.speechSynthesis.speaking && !window.speechSynthesis.pending){
-            done(); retry();
-          }
-        }catch(e){}
-      }, 1500);
-      if(window.speechSynthesis.resume) window.speechSynthesis.resume();
-      calledAt = Date.now();
-      window.speechSynthesis.speak(u);
-    }catch(e){ speechActive = false; /* speech is a bonus; never break the app */ }
+  return fallback;
+}
+/* Bilingual, screenshot-friendly voice diagnostics shown under the voice
+   settings. diag=null renders the pre-test preview (support, voice count,
+   which voice would be chosen for the current prompt language); the test
+   button passes live diag updates from speak() as events arrive. */
+function renderVoiceStatus(diag){
+  var el = els.voiceStatus;
+  if(!el) return;
+  var lines = ["语音状态 Voice status（可截图发给我们看 / screenshot this）"];
+  if(!speechSupported()){
+    lines.push("语音支持 Supported: 否 No — 这个浏览器不支持语音合成");
+    el.textContent = lines.join("\n");
+    return;
   }
+  lines.push("语音支持 Supported: 是 Yes");
+  var voices = [];
+  try{ voices = window.speechSynthesis.getVoices() || []; }catch(e){}
+  var count = diag && diag.voiceCount !== null && diag.voiceCount !== undefined
+    ? diag.voiceCount : voices.length;
+  lines.push("可用语音 Voices available: " + count + " 个");
+  var requested = diag ? diag.requestedLang
+    : (state.voiceLang === "zh" ? "zh-CN" : "en-US");
+  lines.push("请求语言 Requested lang: " + requested);
+  var chosen = diag ? diag.chosen : null;
+  if(!diag){
+    var v = pickVoice(requested);
+    chosen = v ? { name: v.name, lang: v.lang } : null;
+  }
+  lines.push("选用语音 Chosen voice: " + (chosen
+    ? chosen.name + " (" + chosen.lang + ")"
+    : "引擎默认 Engine default（无匹配语音 / no matching voice）"));
+  var EVENTS = {
+    "not-tested": "还没测试 Not tested yet",
+    "queued": "已提交给语音引擎 Queued",
+    "started": "已开始播放 Started ✓",
+    "ended": "已播放结束 Ended ✓",
+    "error": "出错 Error"
+  };
+  var ev = diag ? diag.event : "not-tested";
+  lines.push("事件 Event: " + (EVENTS[ev] || ev));
+  if(diag && diag.lastError) lines.push("错误 Error: " + diag.lastError);
+  if(diag && diag.durationMs !== null && diag.durationMs !== undefined)
+    lines.push("播放时长 Duration: " + diag.durationMs + " ms");
   try{
-    if(window.speechSynthesis.speaking || window.speechSynthesis.pending){
-      window.speechSynthesis.cancel();
-      setTimeout(utter, 250);
-    } else {
-      utter();
-    }
-  }catch(e){ utter(); }
+    lines.push("状态 Flags: speaking=" + !!window.speechSynthesis.speaking +
+      " pending=" + !!window.speechSynthesis.pending +
+      " paused=" + !!window.speechSynthesis.paused);
+  }catch(e){}
+  if(!diag)
+    lines.push("还没测试：点「测试语音」，听有没有声音。Not tested yet: tap Test voice and listen.");
+  el.textContent = lines.join("\n");
+}
+/* force=true speaks even when the voice toggle is off ("hear it again",
+   test voice). onDiag, when given, receives live diagnostic updates. */
+function speak(text, lang, force, onDiag){
+  lang = lang || state.voiceLang;
+  var langCode = lang === "zh" ? "zh-CN" : "en-US";
+  var diag = {
+    supported: speechSupported(), requestedLang: langCode, voiceCount: null,
+    chosen: null, event: "queued", lastError: "", durationMs: null
+  };
+  function report(){ if(onDiag){ try{ onDiag(diag); }catch(e){} } }
+  if(!diag.supported){
+    diag.event = "error";
+    diag.lastError = "speechSynthesis not supported";
+    report();
+    return;
+  }
+  if(!state.voice && !force) return;
+  try{
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = langCode;
+    u.rate = lang === "zh" ? 0.95 : 0.92;
+    var voices = window.speechSynthesis.getVoices() || [];
+    var v = pickVoice(langCode);
+    if(v) u.voice = v; /* no match: leave unset, engine default speaks */
+    diag.voiceCount = voices.length;
+    diag.chosen = u.voice ? { name: u.voice.name, lang: u.voice.lang } : null;
+    liveUtterance = u;
+    speechActive = true;
+    var startedAt = 0, calledAt = Date.now();
+    function done(){ if(liveUtterance === u){ liveUtterance = null; speechActive = false; } }
+    u.onstart = function(){ startedAt = Date.now(); diag.event = "started"; report(); };
+    u.onend = function(){
+      diag.durationMs = Date.now() - (startedAt || calledAt);
+      diag.event = "ended";
+      done();
+      report();
+    };
+    u.onerror = function(ev){
+      diag.lastError = ev && ev.error ? String(ev.error) : "unknown";
+      diag.event = "error";
+      done();
+      report();
+    };
+    /* Safety net only: onend does not always fire, and speechActive gates
+       mic judging — never let a missing onend block judging forever. */
+    setTimeout(done, Math.min(20000, text.length * 220 + 3000));
+    report();
+    window.speechSynthesis.speak(u);
+    report(); /* refresh speaking/pending flags now it is queued */
+  }catch(e){
+    speechActive = false; /* speech is a bonus; never break the app */
+    diag.event = "error";
+    diag.lastError = String((e && e.name) || e);
+    report();
+  }
 }
 function announceSkill(){
   var name = skillName(state.skill, state.level, state.voiceLang);
@@ -2422,6 +2493,8 @@ els.voiceLangSeg.querySelectorAll("button").forEach(function(b){
     if(state.voiceLang === b.dataset.vlang) return;
     state.voiceLang = b.dataset.vlang;
     applyLang();          /* updates pressed states + prompt big/small lines */
+    voiceTestSeq++;       /* old test result no longer describes this language */
+    renderVoiceStatus(null);
     announceSkill();      /* let them hear the new voice right away */
   });
 });
@@ -2447,6 +2520,27 @@ els.speakBtn.addEventListener("click", function(){
   /* force: hear it again even if the voice toggle is off. */
   speak(skillName(state.skill, state.level, state.voiceLang) +
     (state.voiceLang === "zh" ? "。" : "."), null, true);
+});
+els.testVoiceBtn.addEventListener("click", function(){
+  cancelAutoNext();
+  var seq = ++voiceTestSeq;
+  var phrase = state.voiceLang === "zh"
+    ? "语音测试。C大调音阶，双手一起弹，准备好就可以开始了。"
+    : "Voice test. C major scale, hands together. Begin when you are ready.";
+  var latest = null;
+  function show(diag){
+    latest = diag;
+    if(seq === voiceTestSeq) renderVoiceStatus(diag);
+  }
+  /* force: test speaks even if the voice toggle is off. */
+  speak(phrase, null, true, show);
+  /* Refresh the speaking/pending flags a few times so the screenshot
+     shows the settled state even if no event ever fires. */
+  [700, 1800, 3500].forEach(function(ms){
+    setTimeout(function(){
+      if(seq === voiceTestSeq && latest) renderVoiceStatus(latest);
+    }, ms);
+  });
 });
 els.demoBtn.addEventListener("click", playDemo);
 els.demoBtn2.addEventListener("click", playDemo);
@@ -2485,12 +2579,14 @@ els.midiBtn.addEventListener("click", function(){ ensureAudio(); initMidi(); });
 /* ---------- Init: Chinese UI, English prompt voice, sequential mode, Level 1 first item ---------- */
 applyLang();
 goSeq(0, false); /* no announcement on load: browsers require a tap first */
+renderVoiceStatus(null);
 if("speechSynthesis" in window){
   /* Prime the voice list; on Android it often arrives asynchronously and an
      empty list on the first prompt can mean the wrong/no voice. */
   window.speechSynthesis.getVoices();
   window.speechSynthesis.onvoiceschanged = function(){
     window.speechSynthesis.getVoices();
+    if(voiceTestSeq === 0) renderVoiceStatus(null);
   };
 }
 })();
